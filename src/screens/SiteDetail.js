@@ -112,6 +112,13 @@ export default function SiteDetail({ me, site }) {
 			<Header back title={x ? x.node_id || site : site} />
 			<ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }} refreshControl={<RefreshControl refreshing={loading && !!x} onRefresh={reload} />}>
 				<Status loading={loading && !x} error={error} stale={stale} />
+				{/* 2026-12-02: a site not opened yet (assignment still waiting for approval / acceptance) - go to My Work */}
+				{error && !x ? (
+					<Card tone="cream">
+						<T>{t("This site opens after the assignment is approved. Accept it in My Work.")}</T>
+						<Btn small icon="briefcase-outline" title={t("My Work")} onPress={() => nav.tab("approvals")} style={{ marginTop: 10, alignSelf: "flex-start" }} />
+					</Card>
+				) : null}
 				{x && (
 					<>
 						<Card>

@@ -276,6 +276,33 @@ export function PhotoGrid({ photos, size = 92 }) {
 	);
 }
 
+// 2026-12-02: the approval decision on top of a record - green Approved, red Rejected / Returned / Needs Correction
+// with the reason (who / when), amber waiting - and the "Correct & Send Again" button that takes the person to the form
+const TONE = {
+	ok: { bg: "#E3F5EA", fg: "#2E8A55", icon: "checkmark-circle" },
+	bad: { bg: "#FBE4E2", fg: "#C2413B", icon: "close-circle" },
+	wait: { bg: "#FCF0D5", fg: "#B7791F", icon: "time" },
+};
+const BAD = ["Rejected", "Returned", "Needs Correction", "Rejected by COO"];
+const OK = ["Approved", "Verified", "Received", "Ordered", "Dispatched"];
+export function DecisionBanner({ status, tone, reason, by, on, hint, actionLabel, onAction }) {
+	if (!status) return null;
+	const k = tone || (BAD.includes(status) ? "bad" : OK.includes(status) ? "ok" : "wait");
+	const c = TONE[k];
+	return (
+		<View style={{ backgroundColor: c.bg, borderRadius: 16, borderWidth: 1.5, borderColor: c.fg, padding: 14, marginBottom: 12 }}>
+			<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+				<Icon name={c.icon} size={24} color={c.fg} />
+				<Text style={{ color: c.fg, fontFamily: F.black, fontSize: 17, flex: 1 }}>{t(status)}</Text>
+			</View>
+			{reason ? <T style={{ marginTop: 8 }}><T bold>{t("Reason")}: </T>{reason}</T> : null}
+			{by || on ? <T small muted style={{ marginTop: 4 }}>{[by, on ? dateTime(on) : ""].filter(Boolean).join(" · ")}</T> : null}
+			{hint ? <T small style={{ marginTop: 6, color: c.fg }}>{hint}</T> : null}
+			{onAction ? <Btn small icon="refresh" title={actionLabel || t("Correct & Send Again")} color={c.fg} onPress={onAction} style={{ marginTop: 10, alignSelf: "flex-start" }} /> : null}
+		</View>
+	);
+}
+
 // 2026-12-02: "Save permanently?" before saving a site section / survey. Resolves "lock" | "draft" | null (cancel).
 // Saved permanently = nobody can change it any more; only the COO, the ERP admin or MIS can unlock it.
 export function askPermanent() {

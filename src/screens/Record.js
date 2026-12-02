@@ -1,9 +1,9 @@
-// Last edited: 2026-12-01
+// Last edited: 2026-12-02
 // 2026-12-01: one Punch Point / Material Request / ROW Application (new or existing) as a form built by the server
 // (underground.mobile.record): fields in form order with sub-headings, shown like the desk (depends_on), editable only
 // where the user's Role Permissions allow. Save = insert() / save() on the server (needs internet). Photo tables take
 // geo-tagged camera photos, Attach fields a PDF / photo from the phone.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { call, M } from "../api";
@@ -12,7 +12,7 @@ import { t } from "../i18n";
 import { shows } from "../depends";
 import CameraScreen from "../CameraScreen";
 import { ChildTable, FormField, ReadLine, outValue } from "../FormField";
-import { Badge, Btn, Card, Header, Icon, PhotoGrid, ReasonModal, Status, T, C, useData, useNav } from "../ui";
+import { Badge, Btn, Card, DecisionBanner, Header, Icon, PhotoGrid, ReasonModal, Status, T, C, useData, useNav } from "../ui";
 
 export default function Record({ doctype, name: firstName, site }) {
 	const nav = useNav();
@@ -23,7 +23,9 @@ export default function Record({ doctype, name: firstName, site }) {
 	const [busy, setBusy] = useState("");
 	const [camera, setCamera] = useState(null); // photo table fieldname
 	const [msg, setMsg] = useState("");
-	const [asking, setAsking] = useState(null); // 2026-12-01: an action that needs a reason
+	const [asking, setAsking] = useState(null);
+	const scroll = useRef(null); // 2026-12-02: "Correct & Send Again" scrolls to the form
+	const formY = useRef(0);
 	const [err, setErr] = useState("");
 
 	const doc = { ...((x && x.doc) || {}), ...edit };
@@ -153,7 +155,7 @@ export default function Record({ doctype, name: firstName, site }) {
 	return (
 		<View style={{ flex: 1 }}>
 			<Header back title={x ? t(x.title) : ""} />
-			<ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
+			<ScrollView ref={scroll} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
 				refreshControl={<RefreshControl refreshing={loading && !!x} onRefresh={reload} />}>
 				<Status loading={loading && !x} error={error} stale={stale} />
 				{x ? (
@@ -170,6 +172,13 @@ export default function Record({ doctype, name: firstName, site }) {
 								</View>
 							) : null}
 						</Card>
+						{/* 2026-12-02: the decision (Rejected / Returned with the reason), highlighted */}
+						{x.decision ? (
+							<DecisionBanner {...x.decision}
+								hint={x.decision.tone === "bad" && x.can_write ? t("Correct it below and send it again.") : null}
+								onAction={x.decision.tone === "bad" && x.can_write ? () => scroll.current && scroll.current.scrollTo({ y: formY.current, animated: true }) : null} />
+						) : null}
+						<View onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }} />
 						{groups.map((g, i) => {
 							const items = g.fields.map(input).filter(Boolean);
 							return items.length ? (

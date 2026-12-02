@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "523238600988",
+    "project_id": "rkbg-ug-field-8bfc5",
+    "storage_bucket": "rkbg-ug-field-8bfc5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:523238600988:android:e4af594346f73bd0a98ad9",
+        "android_client_info": {
+          "package_name": "com.ugfield.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAmeSehSnK6JhOnLK8mUr9S8lAsRaFfys0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

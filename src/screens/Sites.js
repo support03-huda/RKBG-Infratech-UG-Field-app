@@ -26,7 +26,7 @@ export default function Sites({ me, onLogout }) {
 	const firstName = String(me.full_name || "").split(" ")[0];
 	// 2026-12-01: My Work Bucket
 	const w = work || {};
-	const pending = ["dprs", "rates", "surveys", "coo", "my_surveys", "punch_points", "no_vendor", "corrections", "plans", "pp_verify"] /* 2026-12-02 */.reduce((n, k) => n + ((w[k] || []).length), 0);
+	const pending = ["dprs", "rates", "surveys", "coo", "my_surveys", "punch_points", "no_vendor", "corrections", "plans", "pp_verify", "rejected"] /* 2026-12-02 */.reduce((n, k) => n + ((w[k] || []).length), 0);
 	const bucket = [
 		["New assignments", (w.assignments || []).length, "sparkles-outline", () => nav.tab("approvals")],
 		["Active sites", all.length, "location-outline", null],

@@ -93,6 +93,14 @@ const HI = {
 	"Survey & SLD is saved permanently. Only the COO, Admin or MIS can unlock it.": "सर्वे और SLD पक्का सेव हो चुका है। सिर्फ COO, एडमिन या MIS ही अनलॉक कर सकते हैं।",
 	"Unlock Section": "सेक्शन अनलॉक करें", "Unlocked": "अनलॉक हो गया",
 	"DPRs to correct": "सुधारने वाली DPR", "PM remark": "PM की टिप्पणी", // 2026-12-02
+	// 2026-12-02: decisions
+	"Correct & Send Again": "सुधार कर फिर भेजें", "Rejected – correct and send again": "नामंज़ूर – सुधार कर फिर भेजें",
+	"Correct it below and Save: it goes back to the PM for approval.": "नीचे सुधार करें और सेव करें: यह फिर PM के पास मंज़ूरी के लिए जाएगी।",
+	"Correct the survey below and Save: it goes back for approval.": "नीचे सर्वे सुधारें और सेव करें: यह फिर मंज़ूरी के लिए जाएगा।",
+	"Correct it below and send it again.": "नीचे सुधार करें और फिर भेजें।",
+	"Correct the plan below, Save, then Send to COO again.": "नीचे प्लान सुधारें, सेव करें, फिर COO को भेजें।",
+	"Pending Approval": "मंज़ूरी बाकी", "Material Request": "मटेरियल रिक्वेस्ट", "Punch Point": "पंच पॉइंट", "Deployment Plan": "डिप्लॉयमेंट प्लान",
+	"This site opens after the assignment is approved. Accept it in My Work.": "असाइनमेंट मंज़ूर होने के बाद यह साइट खुलेगी। My Work में स्वीकार करें।", // 2026-12-02
 	"Sun": "रवि", "Mon": "सोम", "Tue": "मंगल", "Wed": "बुध", "Thu": "गुरु", "Fri": "शुक्र", "Sat": "शनि",
 };
 
@@ -183,6 +191,14 @@ const MR = {
 	"Survey & SLD is saved permanently. Only the COO, Admin or MIS can unlock it.": "सर्व्हे आणि SLD कायमचे सेव्ह झाले आहे. फक्त COO, अॅडमिन किंवा MIS अनलॉक करू शकतात.",
 	"Unlock Section": "सेक्शन अनलॉक करा", "Unlocked": "अनलॉक झाले",
 	"DPRs to correct": "दुरुस्त करायचे DPR", "PM remark": "PM चा शेरा", // 2026-12-02
+	// 2026-12-02: decisions
+	"Correct & Send Again": "दुरुस्त करून पुन्हा पाठवा", "Rejected – correct and send again": "नामंजूर – दुरुस्त करून पुन्हा पाठवा",
+	"Correct it below and Save: it goes back to the PM for approval.": "खाली दुरुस्त करा आणि सेव्ह करा: हे पुन्हा PM कडे मंजुरीसाठी जाईल.",
+	"Correct the survey below and Save: it goes back for approval.": "खाली सर्व्हे दुरुस्त करा आणि सेव्ह करा: तो पुन्हा मंजुरीसाठी जाईल.",
+	"Correct it below and send it again.": "खाली दुरुस्त करा आणि पुन्हा पाठवा.",
+	"Correct the plan below, Save, then Send to COO again.": "खाली प्लॅन दुरुस्त करा, सेव्ह करा, मग पुन्हा COO कडे पाठवा.",
+	"Pending Approval": "मंजुरी बाकी", "Material Request": "मटेरियल रिक्वेस्ट", "Punch Point": "पंच पॉइंट", "Deployment Plan": "डिप्लॉयमेंट प्लॅन",
+	"This site opens after the assignment is approved. Accept it in My Work.": "असाइनमेंट मंजूर झाल्यावर ही साइट उघडेल. My Work मध्ये स्वीकारा.", // 2026-12-02
 	"Sun": "रवि", "Mon": "सोम", "Tue": "मंगळ", "Wed": "बुध", "Thu": "गुरु", "Fri": "शुक्र", "Sat": "शनि",
 };
 

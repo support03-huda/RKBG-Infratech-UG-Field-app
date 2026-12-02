@@ -5,7 +5,7 @@
 // 2026-11-30: site Survey (PM / supervisor) - the UG Site "Survey / ROW" tab fields + geo-tagged survey photos from
 // the app camera. Saved on the phone first (queue), then UG Site doc.save() on the server (underground.mobile
 // save_survey), so the desk rules run there. Start (tapping) / End (tower) lat-long can be taken from the phone GPS.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import * as Location from "expo-location";
 import * as DocumentPicker from "expo-document-picker";
@@ -15,7 +15,7 @@ import { t } from "../i18n";
 import { queueSurvey } from "../sync";
 import CameraScreen from "../CameraScreen";
 import { LinkField } from "../FormField"; // 2026-12-01
-import { Badge, Btn, Card, DateField, Field, PhotoGrid, Header, Icon, ReasonModal, Row, Status, T, C, askPermanent, dateTime, num, today, useData, useNav } from "../ui";
+import { Badge, Btn, Card, DateField, DecisionBanner, Field, PhotoGrid, Header, Icon, ReasonModal, Row, Status, T, C, askPermanent, num, today, useData, useNav } from "../ui";
 
 const str = (v) => (v === null || v === undefined || v === 0 ? "" : String(v));
 const NUMS = ["survey_length", "survey_start_latitude", "survey_start_longitude", "survey_latitude", "survey_longitude", "recommended_length"];
@@ -59,7 +59,7 @@ function UnlockButton({ site, level, onDone }) {
 }
 
 // 2026-12-01: Survey Approval - status, who / when, and Approve / Reject for the PM (UG Settings "Approve Survey")
-function ApprovalCard({ x, onDone }) {
+function ApprovalCard({ x, onDone, onCorrect }) {
 	const [busy, setBusy] = useState(false);
 	const [asking, setAsking] = useState(false);
 	const [err, setErr] = useState("");
@@ -77,11 +77,15 @@ function ApprovalCard({ x, onDone }) {
 	}
 	const status = x.survey_approval_status || "Pending";
 	return (
-		<Card tone={status === "Rejected" ? "cream" : undefined}>
+		<View>
+			{/* 2026-12-02: the decision, highlighted; Rejected -> correct the survey below and Save (goes back for approval) */}
+			<DecisionBanner status={status === "Pending" ? "Pending Approval" : status} reason={x.survey_rejection_reason}
+				by={x.survey_approved_by} on={x.survey_approved_on}
+				hint={status === "Rejected" && x.can_edit && !x.locked ? t("Correct the survey below and Save: it goes back for approval.") : null}
+				onAction={status === "Rejected" && x.can_edit && !x.locked && onCorrect ? onCorrect : null} />
+		<Card>
 			<View style={st.head}><T bold>{t("Survey Approval")}</T><Badge text={status} /></View>
 			{x.survey_done_by ? <Row label="Entered By" value={x.survey_done_by} /> : null}
-			{x.survey_approved_by ? <Row label={status === "Rejected" ? "Rejected By" : "Approved By"} value={`${x.survey_approved_by} · ${dateTime(x.survey_approved_on)}`} /> : null}
-			{x.survey_rejection_reason ? <T small color={C.red}>{x.survey_rejection_reason}</T> : null}
 			{err ? <T small color={C.red}>{err}</T> : null}
 			{x.can_approve && status !== "Approved" ? (
 				<View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
@@ -91,6 +95,7 @@ function ApprovalCard({ x, onDone }) {
 			) : null}
 			<ReasonModal visible={asking} title={t("Reject")} onCancel={() => setAsking(false)} onOk={(r) => act("reject_survey", r)} />
 		</Card>
+		</View>
 	);
 }
 
@@ -118,6 +123,8 @@ export default function Survey({ site }) {
 	const { data: x, loading, error, reload } = useData("survey:" + site, () => call(M + "survey_detail", { site }));
 	const [v, setV] = useState(null);
 	const [sldBusy, setSldBusy] = useState(false); // 2026-12-01
+	const scroll = useRef(null); // 2026-12-02: "Correct & Send Again" scrolls to the form
+	const formY = useRef(0);
 	const [photos, setPhotos] = useState([]);
 	const [camera, setCamera] = useState(false);
 	const [gps, setGps] = useState("");
@@ -187,7 +194,10 @@ export default function Survey({ site }) {
 		if (sldEdit) values.sld_prepared = v.sld_prepared === "Yes" ? 1 : 0; // 2026-12-01
 		else { delete values.airtel_sld_signature; delete values.rkbg_sld_signature; }
 		// 2026-12-02: "Save permanently?" - the lock is applied after the survey and its photos reach the ERP
-		const choice = await askPermanent();
+		// 2026-12-02: a survey still waiting for approval is saved as draft (a locked survey could not be approved or
+		// corrected); "Save permanently?" is asked once it is approved, or when the saver is the approver (approved at once)
+		const canLock = x.survey_approval_status === "Approved" || (done && x.can_approve_role);
+		const choice = canLock ? await askPermanent() : "draft";
 		if (!choice) return;
 		await queueSurvey({ id: key, site, date: today(), values, form: v, photos, dirty: true, label: x.node_id || site, lock: choice === "lock" });
 		setMsg(t("Saved on phone. Will send when online."));
@@ -215,7 +225,7 @@ export default function Survey({ site }) {
 	return (
 		<View style={{ flex: 1 }}>
 			<Header back title={t("Survey")} />
-			<ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+			<ScrollView ref={scroll} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
 				<Status loading={loading && !x} error={error && !x ? error : ""} />
 				{x && v ? (
 					<>
@@ -231,8 +241,9 @@ export default function Survey({ site }) {
 						{/* 2026-12-02: COO / Admin / MIS unlock the survey section */}
 						{x.can_unlock ? <UnlockButton site={site} level={x.level} onDone={reload} /> : null}
 						{/* 2026-12-01: approval of a Done survey */}
-						{x.survey_status === "Done" ? <ApprovalCard x={{ ...x, can_approve: x.can_approve && !x.locked }} onDone={reload} /> : null}
+						{x.survey_status === "Done" ? <ApprovalCard x={{ ...x, can_approve: x.can_approve && !x.locked }} onDone={reload} onCorrect={() => scroll.current && scroll.current.scrollTo({ y: formY.current, animated: true })} /> : null}
 
+						<View onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }} />
 						<Card>
 							<T bold style={st.h}>{t("Survey Status")}</T>
 							<Chips options={["Pending", "Done"]} value={v.survey_status} disabled={ro}

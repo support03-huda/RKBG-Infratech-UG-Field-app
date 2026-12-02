@@ -25,11 +25,13 @@ export default function Approvals() {
 	const [planRejecting, setPlanRejecting] = useState(null); // 2026-12-01
 	const [err, setErr] = useState("");
 
-	async function respond(site, ok, remarks) {
+	// 2026-12-02: the assignment kind comes with the row (Project Manager / Supervisor)
+	async function respond(x, ok, remarks) {
+		const site = x.name;
 		setRejecting(null);
 		setErr("");
 		try {
-			await call(SITE + "respond_assignment", { site, kind: "Project Manager", approve: ok ? 1 : 0, remarks: remarks || "" }, { post: true });
+			await call(SITE + "respond_assignment", { site, kind: x.kind || "Project Manager", approve: ok ? 1 : 0, remarks: remarks || "" }, { post: true });
 			reload();
 		} catch (e) {
 			setErr(e.network ? t("Offline") : e.message);
@@ -66,9 +68,14 @@ export default function Approvals() {
 	const mySurveys = (data && data.my_surveys) || []; // 2026-12-01
 	const pps = (data && data.punch_points) || []; // 2026-12-01
 	const corrections = (data && data.corrections) || []; // 2026-12-02: DPRs sent back by the PM
+	const rejected = (data && data.rejected) || []; // 2026-12-02: survey / plan / material request / punch point
+	// 2026-12-02: the form where a rejected item is corrected
+	const openRejected = (r) => (r.screen === "survey" ? nav.push("survey", { site: r.site })
+		: r.screen === "plan" ? nav.push("section", { site: r.site, level: 0 })
+			: nav.push("record", { doctype: r.doctype, name: r.name }));
 	const noVendor = (data && data.no_vendor) || []; // 2026-11-30
 	const surveys = (data && data.surveys) || []; // 2026-12-01
-	const empty = data && !data.dprs.length && !data.rates.length && !data.assignments.length && !data.late.length && !noVendor.length && !surveys.length && !coo.length && !mySurveys.length && !pps.length && !plans.length && !ppVerify.length && !corrections.length;
+	const empty = data && !data.dprs.length && !data.rates.length && !data.assignments.length && !data.late.length && !noVendor.length && !surveys.length && !coo.length && !mySurveys.length && !pps.length && !plans.length && !ppVerify.length && !corrections.length && !rejected.length;
 
 	return (
 		<View style={{ flex: 1 }}>
@@ -116,15 +123,27 @@ export default function Approvals() {
 						))}
 
 						{/* 2026-12-02: DPRs the PM sent back with a remark - open, correct, save: it goes back to the PM */}
-						<H text="DPRs to correct" n={corrections.length} />
+						<H text="Rejected – correct and send again" n={corrections.length + rejected.length} />
 						{corrections.map((d) => (
-							<Card key={d.name} onPress={() => nav.push("dprForm", { site: d.ug_site, date: d.progress_date })}>
+							<Card key={d.name}>
 								<View style={s.cardHead}>
-									<T bold style={{ flex: 1 }}>{d.node_id || d.ug_site}</T>
-									<Badge text="Needs Correction" />
+									<T bold style={{ flex: 1 }}>{t("Daily Progress")} · {d.node_id || d.ug_site}</T>
+									<Badge text={d.approval_status} />
 								</View>
 								<T small muted>{date(d.progress_date)}</T>
 								{d.rejection_reason ? <T small color={C.red}>{t("PM remark")}: {d.rejection_reason}</T> : null}
+								<Btn small icon="refresh" color={C.red} title={t("Correct & Send Again")} onPress={() => nav.push("dprForm", { site: d.ug_site, date: d.progress_date, name: d.name })} style={{ marginTop: 8, alignSelf: "flex-start" }} />
+							</Card>
+						))}
+						{rejected.map((r) => (
+							<Card key={r.kind + r.name}>
+								<View style={s.cardHead}>
+									<T bold style={{ flex: 1 }}>{t(r.kind)} · {r.node_id || r.site}</T>
+									<Badge text={r.doctype === "UG Punch Point" ? "Returned" : "Rejected"} />
+								</View>
+								{r.doctype !== "UG Site" ? <T small muted>{r.name}</T> : null}
+								{r.reason ? <T small color={C.red}>{t("Reason")}: {r.reason}</T> : null}
+								<Btn small icon="refresh" color={C.red} title={t("Correct & Send Again")} onPress={() => openRejected(r)} style={{ marginTop: 8, alignSelf: "flex-start" }} />
 							</Card>
 						))}
 
@@ -149,12 +168,13 @@ export default function Approvals() {
 
 						<H text="New sites for you" n={data.assignments.length} />
 						{data.assignments.map((x) => (
-							<Card key={x.name}>
-								<T bold onPress={() => nav.push("site", { site: x.name })}>{x.node_id || x.name}</T>
-								<T small muted>{x.node_name} · {date(x.pm_request_date)}</T>
+							<Card key={x.name + (x.kind || "")}>
+								{/* 2026-12-02: the site opens only after accepting (hidden until then) */}
+								<View style={s.cardHead}><T bold style={{ flex: 1 }}>{x.node_id || x.name}</T><Badge text={x.kind || "Project Manager"} /></View>
+								<T small muted>{[x.zone, x.work_type, date(x.pm_request_date)].filter(Boolean).join(" · ")}</T>
 								<View style={s.btns}>
-									<Btn color={C.red} title={t("Reject")} onPress={() => setRejecting(x.name)} style={{ flex: 1 }} />
-									<Btn color={C.green} title={t("Accept")} onPress={() => respond(x.name, true)} style={{ flex: 1 }} />
+									<Btn color={C.red} title={t("Reject")} onPress={() => setRejecting(x)} style={{ flex: 1 }} />
+									<Btn color={C.green} title={t("Accept")} onPress={() => respond(x, true)} style={{ flex: 1 }} />
 								</View>
 							</Card>
 						))}

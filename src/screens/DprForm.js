@@ -1,4 +1,4 @@
-// Last edited: 2026-11-30
+// Last edited: 2026-12-02
 // 2026-11-30: calendar button - any past date, not only the last 7 days
 // 2026-11-28: Daily Progress (vendor / field). Saved on the phone first (queue), then sent to the site's
 // UG Daily Progress record (one per site per day) with each camera photo + GPS + time. Metres here, km in Frappe.
@@ -10,13 +10,13 @@ import { queueGet, deletePhotoFile } from "../store";
 import { t } from "../i18n";
 import { queueDpr } from "../sync";
 import CameraScreen from "../CameraScreen";
-import { Badge, Btn, Card, DateButton, Field, Header, Icon, Status, T, C, date, isoDate, num, s, today, useData, useNav } from "../ui";
+import { Badge, Btn, Card, DateButton, DecisionBanner, Field, Header, Icon, Status, T, C, date, isoDate, num, s, today, useData, useNav } from "../ui";
 
 const toM = (km) => (km ? String(Math.round(Number(km) * 100000) / 100) : "");
 const toKm = (m) => (Number(m) || 0) / 1000;
 const EMPTY = { td: "", blowing: "", ibd: "", chambers: "", chainage: "", remarks: "" };
 
-export default function DprForm({ site, date: firstDate }) {
+export default function DprForm({ site, date: firstDate, name: dprName }) {
 	const nav = useNav();
 	const { data: x, loading, error } = useData("site:" + site, () => call(M + "site_detail", { site }), [site]);
 	const [day, setDay] = useState(firstDate || today());
@@ -42,7 +42,8 @@ export default function DprForm({ site, date: firstDate }) {
 				return;
 			}
 			setPhotos([]);
-			const found = x && (x.dprs || []).find((d) => d.progress_date === day);
+			// 2026-12-02: a DPR older than the site's last 30 (e.g. from My Work) is found by its name
+			const found = x && ((x.dprs || []).find((d) => d.progress_date === day) || (dprName && day === firstDate ? { name: dprName } : null));
 			if (!found) { setV(EMPTY); return; }
 			try {
 				const d = await call(M + "dpr_detail", { name: found.name });
@@ -54,10 +55,12 @@ export default function DprForm({ site, date: firstDate }) {
 			}
 		})();
 		return () => { off = true; };
-	}, [key, x, day]);
+	}, [key, x, day, dprName, firstDate]);
 
 	// 2026-12-01: Approved and Rejected (final) cannot be changed; Needs Correction can, and goes back as Pending
-	const locked = !!existing && ["Approved", "Rejected"].includes(existing.approval_status);
+	// 2026-12-02: only Approved is locked; a Rejected / Needs Correction DPR is corrected here and goes back to the PM
+	const locked = !!existing && existing.approval_status === "Approved";
+	const sentBack = !!existing && ["Rejected", "Needs Correction"].includes(existing.approval_status);
 	const showIbd = x && (x.ibd_included || ["IBD", "FTTB"].includes(x.work_type));
 	const label = `${x ? x.node_id || site : site} · ${date(day)}`;
 	const set = (k) => (val) => setV({ ...v, [k]: val });
@@ -126,7 +129,11 @@ export default function DprForm({ site, date: firstDate }) {
 					) : null}
 					{existing && existing.rejection_reason ? <T small color="#FFB4B4">{existing.rejection_reason}</T> : null}
 				</Card>
-				{locked ? <Card tone="cream"><T>{t(existing.approval_status === "Rejected" ? "This DPR was rejected and cannot be changed." : "This DPR is approved and locked.")}</T></Card> : null}
+				{/* 2026-12-02: the PM's decision, highlighted */}
+				{existing && existing.approval_status && existing.approval_status !== "Pending" ? (
+					<DecisionBanner status={existing.approval_status} reason={existing.rejection_reason}
+						hint={sentBack ? t("Correct it below and Save: it goes back to the PM for approval.") : locked ? t("This DPR is approved and locked.") : null} />
+				) : null}
 				<Card>
 					<T bold style={{ fontSize: 16, marginBottom: 10 }}>{t("Today's work")}</T>
 					<Field label={t("Trenching & Ducting (m)")} value={v.td} onChangeText={set("td")} keyboardType="decimal-pad" editable={!locked} />

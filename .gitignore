@@ -35,10 +35,10 @@ yarn-error.*
 .env
 .env*.local
 
-# Firebase / service-account keys (kept out of git; given to EAS separately)
-google-services.json
-GoogleService-Info.plist
+# Firebase: google-services.json is committed (public IDs only - Expo docs; EAS builds need it in the project).
+# 2026-12-02: the FCM V1 service-account key is secret - never in git, it is uploaded to expo.dev Credentials only
 *service-account*.json
+*firebase-adminsdk*.json
 
 # Claude Code personal settings
 .claude/settings.local.json

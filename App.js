@@ -84,7 +84,7 @@ function Main({ me, onLogout }) {
 	switch (cur.name) {
 		case "site": screen = <SiteDetail key={p.site} me={me} site={p.site} />; break;
 		case "pick": screen = <SitePick />; break;
-		case "dprForm": screen = <DprForm key={p.site + (p.date || "")} me={me} site={p.site} date={p.date} />; break;
+		case "dprForm": screen = <DprForm key={p.site + (p.date || "")} me={me} site={p.site} date={p.date} name={p.name} />; break; // 2026-12-02: + name
 		case "dpr": screen = <DprView key={p.name} me={me} name={p.name} />; break;
 		case "billing": screen = <Billing key={p.site} site={p.site} />; break; // 2026-11-30
 		case "records": screen = <Records key={p.doctype + (p.site || "")} doctype={p.doctype} site={p.site} />; break; // 2026-12-01

@@ -1,11 +1,11 @@
-// Last edited: 2026-12-01
+// Last edited: 2026-12-02
 // 2026-12-01: + Needs Correction (PM returns the DPR with remarks); a Rejected DPR is final
 // 2026-11-28: one Daily Progress with its GPS photos; the PM approves / rejects it (same server methods as the desk)
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { call, DPR, M } from "../api";
 import { t } from "../i18n";
-import { Badge, Btn, Card, Header, PhotoGrid, ReasonModal, Row, Status, T, C, date, num, s, useData, useNav } from "../ui";
+import { Badge, Btn, Card, DecisionBanner, Header, PhotoGrid, ReasonModal, Row, Status, T, C, date, num, s, useData, useNav } from "../ui";
 
 export function ApproveButtons({ name, onDone }) {
 	const [busy, setBusy] = useState(false);
@@ -47,6 +47,12 @@ export default function DprView({ me, name }) {
 				<Status loading={loading && !d} error={error} stale={stale} />
 				{d && (
 					<>
+						{/* 2026-12-02: the decision, highlighted, with the way back to the form */}
+						{d.approval_status && d.approval_status !== "Pending" ? (
+							<DecisionBanner status={d.approval_status} reason={d.rejection_reason}
+								actionLabel={t("Correct & Send Again")}
+								onAction={me.can.dpr_create && ["Rejected", "Needs Correction"].includes(d.approval_status) ? () => nav.push("dprForm", { site: d.ug_site, date: d.progress_date, name: d.name }) : null} />
+						) : null}
 						<Card>
 							<View style={s.cardHead}><T bold style={{ flex: 1 }}>{d.node_id || d.ug_site}</T><Badge text={d.approval_status || "Pending"} /></View>
 							<Row label="Date" value={date(d.progress_date)} />
@@ -67,8 +73,8 @@ export default function DprView({ me, name }) {
 							</View>
 						</Card>
 						{me.can.dpr_approve && ["Pending", "Needs Correction", "", null, undefined].includes(d.approval_status) ? <ApproveButtons name={d.name} onDone={reload} /> : null}
-						{me.can.dpr_create && !["Approved", "Rejected"].includes(d.approval_status) ? (
-							<Btn ghost icon="create-outline" title={t("Edit")} onPress={() => nav.push("dprForm", { site: d.ug_site, date: d.progress_date })} style={{ marginTop: 10 }} />
+						{me.can.dpr_create && d.approval_status !== "Approved" ? (
+							<Btn ghost icon="create-outline" title={t("Edit")} onPress={() => nav.push("dprForm", { site: d.ug_site, date: d.progress_date, name: d.name })} style={{ marginTop: 10 }} />
 						) : null}
 					</>
 				)}

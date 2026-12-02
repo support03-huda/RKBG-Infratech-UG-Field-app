@@ -13,7 +13,7 @@ import { photoBase64 } from "../store";
 import { t } from "../i18n";
 import { shows } from "../depends";
 import { ChildTable, outValue } from "../FormField";
-import { Badge, Btn, Card, DateField, Field, Header, Icon, PhotoGrid, ReasonModal, Status, T, C, askPermanent, date, dateTime, num, useData } from "../ui";
+import { Badge, Btn, Card, DateField, DecisionBanner, Field, Header, Icon, PhotoGrid, ReasonModal, Status, T, C, askPermanent, date, dateTime, num, useData } from "../ui";
 
 const NUM = ["Int", "Float", "Currency", "Percent"];
 const shown = (v, f) => {
@@ -237,6 +237,11 @@ export default function SiteSection({ site, level }) {
 							</View>
 							{x.locked ? <T light small style={{ marginTop: 6 }}>{t("Saved permanently. Only the COO, Admin or MIS can unlock it.")}</T> : null}
 						</Card>
+						{/* 2026-12-02: the COO's decision on the deployment plan */}
+						{x.decision ? (
+							<DecisionBanner {...x.decision}
+								hint={x.decision.tone === "bad" && x.can_write ? t("Correct the plan below, Save, then Send to COO again.") : null} />
+						) : null}
 						{groups.map((g, i) => {
 							const items = g.fields.map(input).filter(Boolean);
 							return items.length ? (
