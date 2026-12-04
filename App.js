@@ -1,4 +1,4 @@
-// Last edited: 2026-12-01
+// Last edited: 2026-12-04  (a push for a site not accepted yet opens My Work)
 // 2026-11-28: UG Field mobile app (Expo / React Native) for Project Managers and Vendors. Reads and writes only the
 // Frappe site (underground.mobile APIs + the existing doctype methods). Login check, simple stack navigation,
 // bottom tabs, Android back button, online / offline state with the send-queue count.
@@ -64,7 +64,9 @@ function Main({ me, onLogout }) {
 	useEffect(() => {
 		registerPush();
 		return onPushTap((d) => {
-			if (d.doctype === "UG Daily Progress" && d.name) nav.push("dpr", { name: d.name });
+			// 2026-12-04: a site not accepted yet (hidden until then) or taken away: the server says which tab to open
+			if (d.screen) nav.tab(d.screen);
+			else if (d.doctype === "UG Daily Progress" && d.name) nav.push("dpr", { name: d.name });
 			else if (["UG Vendor Commercial", "UG Vendor Payment"].includes(d.doctype) && d.site) nav.push("billing", { site: d.site });
 			else if (d.site) nav.push("site", { site: d.site });
 			else nav.tab("alerts");

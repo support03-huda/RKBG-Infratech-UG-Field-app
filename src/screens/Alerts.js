@@ -1,4 +1,4 @@
-// Last edited: 2026-11-30
+// Last edited: 2026-12-04  (an alert for a site not accepted yet opens My Work)
 // 2026-11-30: each alert shows its date and time (30-11-2026, 2:05 PM)
 // 2026-11-28: the user's Frappe notifications (Notification Log: approvals, rates, payments, SLA ...)
 import { FlatList, RefreshControl, View } from "react-native";
@@ -15,6 +15,11 @@ export default function Alerts() {
 
 	function open(n) {
 		if (!n.read) call("frappe.desk.doctype.notification_log.notification_log.mark_as_read", { docname: n.name }, { post: true }).catch(() => null);
+		// 2026-12-04: a site not accepted yet opens My Work (Accept / Reject there); one taken away stays here
+		if (n.screen) {
+			if (n.screen !== "alerts") nav.tab(n.screen);
+			return;
+		}
 		const target = OPEN[n.document_type];
 		if (target) nav.push(target[0], { [target[1]]: n.document_name });
 	}
