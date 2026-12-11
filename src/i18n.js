@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-11  (Photo History, Replaced in Hindi / Marathi; 2026-12-02)
 // 2026-11-28: English / Hindi labels of the app (choice kept on the phone)
 // 2026-11-30: + Marathi
 import { useSyncExternalStore } from "react";
@@ -39,6 +39,7 @@ const HI = {
 	"Port photos": "पोर्ट फोटो", "Start port": "स्टार्ट पोर्ट", "End port": "एंड पोर्ट", "Retake": "फिर से लें",
 	"At the start and at the end of today's work": "आज के काम की शुरुआत और अंत पर", "More photos": "और फोटो",
 	"Photo missing": "फोटो नहीं है", "new": "नई",
+	"Photo History": "फोटो हिस्ट्री", "Replaced": "बदली गई",  // 2026-12-11
 	"Vendor Billing": "वेंडर बिलिंग", "Vendor Billing / Payment Request": "वेंडर बिलिंग / पेमेंट रिक्वेस्ट",
 	"Raise Payment Request": "पेमेंट रिक्वेस्ट भेजें", "Raise Request": "रिक्वेस्ट भेजें", "Can request": "माँग सकते हैं",
 	"Can request now": "अभी माँग सकते हैं", "Amount": "रकम", "Send": "भेजें", "Paid": "भुगतान हुआ", "Unpaid": "बाकी",
@@ -138,6 +139,7 @@ const MR = {
 	"Port photos": "पोर्ट फोटो", "Start port": "स्टार्ट पोर्ट", "End port": "एंड पोर्ट", "Retake": "पुन्हा काढा",
 	"At the start and at the end of today's work": "आजच्या कामाच्या सुरुवातीला आणि शेवटी", "More photos": "अजून फोटो",
 	"Photo missing": "फोटो नाही", "new": "नवीन",
+	"Photo History": "फोटो इतिहास", "Replaced": "बदललेला",  // 2026-12-11
 	"Vendor Billing": "वेंडर बिलिंग", "Vendor Billing / Payment Request": "वेंडर बिलिंग / पेमेंट रिक्वेस्ट",
 	"Raise Payment Request": "पेमेंट रिक्वेस्ट पाठवा", "Raise Request": "रिक्वेस्ट पाठवा", "Can request": "मागू शकता",
 	"Can request now": "आता मागू शकता", "Amount": "रक्कम", "Send": "पाठवा", "Paid": "पैसे दिले", "Unpaid": "बाकी",

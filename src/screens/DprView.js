@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-11  (Photo History: photos replaced after a reject / retake stay visible with the PM's remark then)
 // 2026-12-01: + Needs Correction (PM returns the DPR with remarks); a Rejected DPR is final
 // 2026-11-28: one Daily Progress with its GPS photos; the PM approves / rejects it (same server methods as the desk)
 import { useState } from "react";
@@ -72,6 +72,22 @@ export default function DprView({ me, name }) {
 								<PhotoGrid photos={d.photos || []} size={104} />
 							</View>
 						</Card>
+						{/* 2026-12-11: the photos replaced after a reject (retake) or removed, newest first */}
+						{(d.photo_history || []).length ? (
+							<Card>
+								<T bold style={{ marginBottom: 8 }}>{t("Photo History")}</T>
+								{d.photo_history.map((h, i) => (
+									<View key={h.photo + i} style={st.hist}>
+										<PhotoGrid photos={[h]} size={64} />
+										<View style={{ flex: 1 }}>
+											{h.caption ? <T small bold>{h.caption}</T> : null}
+											<T small muted>{t("Replaced")} {String(h.replaced_on || "").slice(0, 16)}{h.status_then ? ` · ${t(h.status_then)}` : ""}</T>
+											{h.pm_remarks ? <T small color={C.red}>{h.pm_remarks}</T> : null}
+										</View>
+									</View>
+								))}
+							</Card>
+						) : null}
 						{me.can.dpr_approve && ["Pending", "Needs Correction", "", null, undefined].includes(d.approval_status) ? <ApproveButtons name={d.name} onDone={reload} /> : null}
 						{me.can.dpr_create && d.approval_status !== "Approved" ? (
 							<Btn ghost icon="create-outline" title={t("Edit")} onPress={() => nav.push("dprForm", { site: d.ug_site, date: d.progress_date, name: d.name })} style={{ marginTop: 10 }} />
@@ -85,6 +101,7 @@ export default function DprView({ me, name }) {
 
 const st = StyleSheet.create({
 	grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+	hist: { flexDirection: "row", gap: 10, alignItems: "center", marginBottom: 10 },  // 2026-12-11
 	cell: { width: "48%" },
 	img: { width: "100%", aspectRatio: 1, borderRadius: 8, backgroundColor: "#ccc" },
 });
