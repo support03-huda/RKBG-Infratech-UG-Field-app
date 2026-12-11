@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-10  (uploading the SLD no longer wipes survey values typed but not saved yet)
 // 2026-12-01: Survey Approval card (PM approves / rejects), SLD card (PM: SLD Prepared, SLD file, signatures),
 // "Survey Photos Received" now shown as set by the server from the photos
 // 2026-11-30: dates with a calendar; the saved survey photos open big on a tap (PhotoGrid)
@@ -123,6 +123,7 @@ export default function Survey({ site }) {
 	const { data: x, loading, error, reload } = useData("survey:" + site, () => call(M + "survey_detail", { site }));
 	const [v, setV] = useState(null);
 	const [sldBusy, setSldBusy] = useState(false); // 2026-12-01
+	const [sldFile, setSldFile] = useState(null); // 2026-12-10: the SLD just uploaded (shown without reloading the form)
 	const scroll = useRef(null); // 2026-12-02: "Correct & Send Again" scrolls to the form
 	const formY = useRef(0);
 	const [photos, setPhotos] = useState([]);
@@ -213,9 +214,11 @@ export default function Survey({ site }) {
 			const a = r.assets[0];
 			setSldBusy(true);
 			const data = await photoBase64(a.uri);
-			await call(M + "upload_sld", { site, filename: a.name || "SLD.pdf", data }, { post: true, timeout: 120000 });
+			const r2 = await call(M + "upload_sld", { site, filename: a.name || "SLD.pdf", data }, { post: true, timeout: 120000 });
+			// 2026-12-10: user's report - the reload here reset the form from the server and wiped the survey values typed
+			// but not saved yet; only the SLD file name is updated now
+			setSldFile((r2 && r2.sld_file) || a.name || "SLD");
 			setV((o) => ({ ...o, sld_prepared: "Yes" }));
-			reload();
 		} catch (e) {
 			setErr(e.network ? t("Offline") : e.message);
 		}
@@ -328,10 +331,10 @@ export default function Survey({ site }) {
 								<Chips options={["Yes", "No"]} value={v.sld_prepared} onChange={set("sld_prepared")} disabled={!sldEdit} />
 								<View style={[st.head, { marginBottom: 12 }]}>
 									<T small style={{ flex: 1 }} numberOfLines={1}>
-										{x.sld_file ? `📄 ${decodeURIComponent(String(x.sld_file).split("/").pop())}` : t("No SLD file yet")}
+										{sldFile || x.sld_file ? `📄 ${decodeURIComponent(String(sldFile || x.sld_file).split("/").pop())}` : t("No SLD file yet")}
 									</T>
 									{sldEdit ? (
-										<Btn small ghost icon="attach-outline" title={sldBusy ? t("Loading…") : t(x.sld_file ? "Change" : "Upload SLD")} disabled={sldBusy} onPress={uploadSld} />
+										<Btn small ghost icon="attach-outline" title={sldBusy ? t("Loading…") : t(sldFile || x.sld_file ? "Change" : "Upload SLD")} disabled={sldBusy} onPress={uploadSld} />
 									) : null}
 								</View>
 								<T small muted style={{ marginBottom: 6 }}>{t("Airtel Signature on SLD")}</T>
