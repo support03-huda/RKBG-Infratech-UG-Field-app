@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-12  (step-by-step: Start photo -> Work done (big - / + boxes) -> End photo -> Check & Save; date chip)
 // 2026-11-30: calendar button - any past date, not only the last 7 days
 // 2026-11-28: Daily Progress (vendor / field). Saved on the phone first (queue), then sent to the site's
 // UG Daily Progress record (one per site per day) with each camera photo + GPS + time. Metres here, km in Frappe.
@@ -10,7 +10,7 @@ import { queueGet, deletePhotoFile } from "../store";
 import { t } from "../i18n";
 import { queueDpr } from "../sync";
 import CameraScreen from "../CameraScreen";
-import { Badge, Btn, Card, DateButton, DecisionBanner, Field, Header, Icon, Status, T, C, date, isoDate, num, s, today, useData, useNav } from "../ui";
+import { Ask, Badge, BigPhoto, Card, CheckRow, DateButton, DecisionBanner, Field, Header, Icon, Status, StepFooter, Steps, Stepper, T, C, date, s, today, useData, useNav } from "../ui";
 
 const toM = (km) => (km ? String(Math.round(Number(km) * 100000) / 100) : "");
 const toKm = (m) => (Number(m) || 0) / 1000;
@@ -25,6 +25,8 @@ export default function DprForm({ site, date: firstDate, name: dprName }) {
 	const [existing, setExisting] = useState(null);
 	const [camera, setCamera] = useState(null); // null | "start" | "end" | "other"
 	const [msg, setMsg] = useState("");
+	const [step, setStep] = useState(0); // 2026-12-12: 0 start photo, 1 work done, 2 end photo, 3 check & save
+	const [more, setMore] = useState(false);
 	const [err, setErr] = useState("");
 	const key = `dpr:${site}:${day}`;
 
@@ -80,7 +82,11 @@ export default function DprForm({ site, date: firstDate, name: dprName }) {
 	async function save() {
 		setErr("");
 		const missing = Object.keys(PORTS).filter((k) => !port(k)).map((k) => t(PORTS[k]));
-		if (missing.length) { setErr(`${t("Photo missing")}: ${missing.join(", ")}`); return; }
+		if (missing.length) {
+			setErr(`${t("Photo missing")}: ${missing.join(", ")}`);
+			setStep(port("start") ? 2 : 0); // 2026-12-12: straight to the step with the missing photo
+			return;
+		}
 		const values = {
 			td_km: toKm(v.td), cable_blowing_km: toKm(v.blowing), chambers: parseInt(v.chambers, 10) || 0,
 			section_chainage: v.chainage, remarks: v.remarks,
@@ -97,111 +103,125 @@ export default function DprForm({ site, date: firstDate, name: dprName }) {
 	}
 	const others = [...serverPhotos.filter((p) => !isPort(p.caption)), ...photos.filter((p) => !isPort(p.caption))];
 
+	// 2026-12-12: user's ask - data entry made simple for every worker: four steps, one thing per screen, big buttons,
+	// plain words (Start photo -> Work done -> End photo -> Check & Save). An approved DPR opens on the check screen.
+	const STEPS = [t("Start photo"), t("Work done"), t("End photo"), t("Check & Save")];
+	const at = locked ? 3 : step;
+	const go = (n) => { setErr(""); setStep(n); };
+	const canNext = at === 0 ? !!port("start") : at === 2 ? !!port("end") : true;
+	const works = [
+		["td", t("Trenching & Ducting"), "m", "construct-outline", "decimal-pad"],
+		["chambers", t("Chambers"), "", "cube-outline", "number-pad"],
+		["blowing", t("Cable Blowing"), "m", "git-commit-outline", "decimal-pad"],
+		showIbd ? ["ibd", t("IBD"), "m", "business-outline", "decimal-pad"] : null,
+	].filter(Boolean);
+
+	const portStep = (k, hint) => {
+		const p = port(k);
+		return (
+			<Card>
+				<Ask>{hint}</Ask>
+				<BigPhoto uri={p ? p.uri || fileUrl(p.photo) : null} done={!!p} disabled={locked} onPress={() => setCamera(k)} />
+			</Card>
+		);
+	};
+
 	return (
 		<View style={{ flex: 1 }}>
 			<Header back title={t("Daily Progress")} />
-			<ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+			<ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
 				<Status loading={loading && !x} error={error && !x ? error : ""} />
-				{/* 2026-11-30: teal card - site + a 7-day date strip (selected day in an orange circle) */}
+				{/* site + day (tap the calendar for another day) */}
 				<Card tone="teal">
-					<T light bold numberOfLines={1}>{x ? x.node_id || site : site}</T>
-					<T light small numberOfLines={1} style={{ opacity: 0.75 }}>{x ? x.node_name : ""}</T>
-					<View style={st.month}>
-						<T light bold style={{ fontSize: 16 }}>{MONTHS[Number(day.slice(5, 7)) - 1]} {day.slice(0, 4)}</T>
-						<DateButton value={day} onChange={setDay} max={today()} size={26} />
-					</View>
-					<View style={st.days}>
-						{lastDays(day).map((d) => {
-							const on = d.iso === day;
-							return (
-								<Pressable key={d.iso} onPress={() => setDay(d.iso)} style={st.day} hitSlop={4}>
-									<T light small style={{ opacity: 0.7 }}>{d.wd}</T>
-									<View style={[st.dayNum, on && { backgroundColor: C.orange }]}><T light bold>{d.n}</T></View>
-								</Pressable>
-							);
-						})}
+					<View style={s.cardHead}>
+						<View style={{ flex: 1 }}>
+							<T light bold numberOfLines={1} style={{ fontSize: 17 }}>{x ? x.node_id || site : site}</T>
+							<T light small numberOfLines={1} style={{ opacity: 0.75 }}>{x ? x.node_name : ""}</T>
+						</View>
+						<View style={st.dayChip}>
+							<T light bold>{day === today() ? t("Today") : date(day)}</T>
+							<DateButton value={day} onChange={setDay} max={today()} size={22} />
+						</View>
 					</View>
 					{existing ? (
-						<View style={[s.cardHead, { marginTop: 12 }]}>
+						<View style={[s.cardHead, { marginTop: 10 }]}>
 							<T light small style={{ opacity: 0.75 }}>{existing.name}</T>
 							<Badge text={existing.approval_status || "Pending"} />
 						</View>
 					) : null}
-					{existing && existing.rejection_reason ? <T small color="#FFB4B4">{existing.rejection_reason}</T> : null}
 				</Card>
-				{/* 2026-12-02: the PM's decision, highlighted */}
 				{existing && existing.approval_status && existing.approval_status !== "Pending" ? (
 					<DecisionBanner status={existing.approval_status} reason={existing.rejection_reason}
-						hint={sentBack ? t("Correct it below and Save: it goes back to the PM for approval.") : locked ? t("This DPR is approved and locked.") : null} />
+						hint={sentBack ? t("Correct it and Save: it goes back to the PM for approval.") : locked ? t("This DPR is approved and locked.") : null} />
 				) : null}
-				<Card>
-					<T bold style={{ fontSize: 16, marginBottom: 10 }}>{t("Today's work")}</T>
-					<Field label={t("Trenching & Ducting (m)")} value={v.td} onChangeText={set("td")} keyboardType="decimal-pad" editable={!locked} />
-					<Field label={t("Chambers")} value={v.chambers} onChangeText={set("chambers")} keyboardType="number-pad" editable={!locked} />
-					<Field label={t("Cable Blowing (m)")} value={v.blowing} onChangeText={set("blowing")} keyboardType="decimal-pad" editable={!locked} />
-					{showIbd ? <Field label={t("IBD (m)")} value={v.ibd} onChangeText={set("ibd")} keyboardType="decimal-pad" editable={!locked} /> : null}
-					<Field label={t("Chainage / Section")} value={v.chainage} onChangeText={set("chainage")} editable={!locked} />
-					<Field label={t("Remarks")} value={v.remarks} onChangeText={set("remarks")} multiline editable={!locked} />
-				</Card>
-				{/* 2026-11-30: Start port + End port photos (required), then any other photos */}
-				<Card>
-					<T bold style={{ fontSize: 16 }}>{t("Port photos")}</T>
-					<T muted small style={{ marginBottom: 12 }}>{t("At the start and at the end of today's work")}</T>
-					<View style={st.ports}>
-						{Object.keys(PORTS).map((k) => {
-							const p = port(k);
-							const uri = p ? p.uri || fileUrl(p.photo) : null;
-							return (
-								<Pressable key={k} onPress={() => setCamera(k)} style={[st.portTile, !p && st.portEmpty]}>
-									{uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} /> : null}
-									{p ? (
-										<View style={st.portDone}>
-											<Icon name="checkmark-circle" size={16} color="#fff" />
-											<T small bold light>{t(PORTS[k])}</T>
-											<T small light style={{ opacity: 0.85 }}>· {t("Retake")}</T>
-										</View>
-									) : (
-										<>
-											<Icon name={k === "start" ? "flag-outline" : "flag"} size={28} color={C.orange} />
-											<T bold color={C.orange}>{t(PORTS[k])}</T>
-											<T small muted>{t("Take Photo")}</T>
-										</>
-									)}
-								</Pressable>
-							);
-						})}
-					</View>
-				</Card>
-				<Card>
-					<T bold style={{ fontSize: 16, marginBottom: 10 }}>{t("More photos")}</T>
-					<View style={st.thumbs}>
-						<Pressable onPress={() => setCamera("other")} style={st.camTile}>
-							<Icon name="camera" size={26} color={C.orange} />
-							<T small bold color={C.orange}>{t("Take Photo")}</T>
-						</Pressable>
-						{others.map((p) => (
-							<View key={p.id || p.photo}>
-								<Image source={{ uri: p.uri || fileUrl(p.photo) }} style={st.thumb} />
-								{p.uri ? (
-									<Pressable
-										style={st.remove}
-										hitSlop={8}
-										onPress={() => { deletePhotoFile(p.uri); setPhotos((a) => a.filter((y) => y.id !== p.id)); }}
-									>
-										<T color="#fff" bold>×</T>
-									</Pressable>
-								) : null}
-							</View>
+				{!locked ? <Steps labels={STEPS} at={at} onGo={go} canNext={canNext} /> : null}
+
+				{at === 0 ? portStep("start", t("Take a photo where today's work STARTS")) : null}
+				{at === 1 ? (
+					<Card>
+						<Ask hint={t("Leave 0 if not done")}>{t("How much work was done today?")}</Ask>
+						{works.map(([k, label, unit, icon, kb]) => (
+							<Stepper key={k} label={label} icon={icon} unit={unit ? t("metre") : ""} value={v[k]} onChange={set(k)}
+								step={unit ? 10 : 1} keyboardType={kb} />
 						))}
-					</View>
-					{photos.length ? (
-						<T small muted style={{ marginTop: 6 }}>{photos.length} {t("new")} · GPS ±{num(Math.max(...photos.map((p) => p.acc)), 0)} m</T>
-					) : null}
-				</Card>
-				{err ? <T color={C.red} style={{ marginBottom: 10 }}>{err}</T> : null}
-				{msg ? <T color={C.green} bold style={{ marginBottom: 10 }}>{msg}</T> : null}
-				<Btn icon="cloud-upload-outline" title={t("Save")} disabled={!!msg} onPress={save} style={{ minHeight: 56 }} />
+						<Pressable onPress={() => setMore(!more)} style={st.moreBtn}>
+							<Icon name={more ? "chevron-up" : "chevron-down"} size={18} color={C.orange} />
+							<T bold color={C.orange}>{t("More details (optional)")}</T>
+						</Pressable>
+						{more ? (
+							<>
+								<Field label={t("Chainage / Section")} value={v.chainage} onChangeText={set("chainage")} />
+								<Field label={t("Remarks")} value={v.remarks} onChangeText={set("remarks")} multiline />
+							</>
+						) : null}
+					</Card>
+				) : null}
+				{at === 2 ? (
+					<>
+						{portStep("end", t("Take a photo where today's work ENDS"))}
+						<Card>
+							<T bold style={{ fontSize: 16, marginBottom: 10 }}>{t("More photos (optional)")}</T>
+							<View style={st.thumbs}>
+								<Pressable onPress={() => setCamera("other")} style={st.camTile}>
+									<Icon name="camera" size={26} color={C.orange} />
+									<T small bold color={C.orange}>{t("Take Photo")}</T>
+								</Pressable>
+								{others.map((p) => (
+									<View key={p.id || p.photo}>
+										<Image source={{ uri: p.uri || fileUrl(p.photo) }} style={st.thumb} />
+										{p.uri ? (
+											<Pressable style={st.remove} hitSlop={8}
+												onPress={() => { deletePhotoFile(p.uri); setPhotos((a) => a.filter((y) => y.id !== p.id)); }}>
+												<T color="#fff" bold>×</T>
+											</Pressable>
+										) : null}
+									</View>
+								))}
+							</View>
+						</Card>
+					</>
+				) : null}
+				{at === 3 ? (
+					<Card>
+						<Ask>{locked ? t("Today's work") : t("Check and Save")}</Ask>
+						<CheckRow icon="flag-outline" label={t("Start photo")} ok={!!port("start")} value={port("start") ? t("Taken") : t("Missing")}
+							onEdit={locked ? null : () => go(0)} />
+						{works.map(([k, label, unit, icon]) => (
+							<CheckRow key={k} icon={icon} label={label} ok value={`${v[k] || 0}${unit ? " " + t("metre") : ""}`}
+								onEdit={locked ? null : () => go(1)} />
+						))}
+						{v.chainage ? <CheckRow icon="navigate-outline" label={t("Chainage / Section")} ok value={v.chainage} onEdit={locked ? null : () => go(1)} /> : null}
+						{v.remarks ? <CheckRow icon="chatbox-outline" label={t("Remarks")} ok value={v.remarks} onEdit={locked ? null : () => go(1)} /> : null}
+						<CheckRow icon="flag" label={t("End photo")} ok={!!port("end")} value={port("end") ? t("Taken") : t("Missing")}
+							onEdit={locked ? null : () => go(2)} />
+						{others.length ? <CheckRow icon="images-outline" label={t("More photos")} ok value={String(others.length)} onEdit={locked ? null : () => go(2)} /> : null}
+					</Card>
+				) : null}
+				{err ? <T color={C.red} bold style={{ marginBottom: 10, fontSize: 15 }}>{err}</T> : null}
+				{msg ? <T color={C.green} bold style={{ marginBottom: 10, fontSize: 15 }}>{msg}</T> : null}
 			</ScrollView>
+			{/* big Back / Next (Save on the last step) always at the bottom */}
+			{!locked ? <StepFooter at={at} last={3} canNext={canNext} blocked={t("Take the photo first")} onGo={go} onSave={save} saving={!!msg} /> : null}
 		</View>
 	);
 }
@@ -214,33 +234,13 @@ function isPort(caption, key) {
 	return key ? c.startsWith(key) : c.startsWith("start") || c.startsWith("end");
 }
 
-// 2026-11-30: date strip - the last 7 days ending today, or the 7 days ending on an older day picked from the calendar
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-function lastDays(picked) {
-	const out = [];
-	const end = new Date();
-	const p = new Date(picked + "T00:00:00");
-	if (end - p > 6 * 86400000) end.setTime(p.getTime());
-	for (let i = 6; i >= 0; i--) {
-		const d = new Date(end);
-		d.setDate(d.getDate() - i);
-		out.push({ iso: isoDate(d), wd: t(WD[d.getDay()]), n: d.getDate() });
-	}
-	return out;
-}
-
 const st = StyleSheet.create({
 	thumbs: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
 	thumb: { width: 92, height: 92, borderRadius: 16, backgroundColor: C.line },
 	camTile: { width: 92, height: 92, borderRadius: 16, backgroundColor: C.orange2, alignItems: "center", justifyContent: "center", gap: 2, borderWidth: 1.5, borderColor: C.orange, borderStyle: "dashed" },
 	remove: { position: "absolute", top: -6, right: -6, width: 26, height: 26, borderRadius: 13, backgroundColor: C.red, alignItems: "center", justifyContent: "center" },
-	ports: { flexDirection: "row", gap: 12 },
-	portTile: { flex: 1, height: 130, borderRadius: 18, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: C.line },
-	portEmpty: { backgroundColor: C.orange2, borderWidth: 1.5, borderColor: C.orange, borderStyle: "dashed", gap: 2 },
-	portDone: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 4, padding: 8, backgroundColor: "rgba(23,26,53,0.85)" /* 2026-12-01: navy */ },
-	month: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginTop: 14 }, // 2026-11-30
-	days: { flexDirection: "row", justifyContent: "space-between", marginTop: 12 },
-	day: { alignItems: "center", gap: 6, flex: 1 },
-	dayNum: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+	// 2026-12-12: step-by-step form
+	dayChip: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 12, paddingRight: 6, paddingVertical: 4, borderRadius: 20,
+		backgroundColor: "rgba(255,255,255,0.14)" },
+	moreBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 10, marginBottom: 4 },
 });

@@ -1,11 +1,11 @@
-// Last edited: 2026-12-04  (a push for a site not accepted yet opens My Work)
+// Last edited: 2026-12-12  (new bell alerts shown as phone notifications by the app; 2026-12-04: a push for a site not accepted yet opens My Work)
 // 2026-11-28: UG Field mobile app (Expo / React Native) for Project Managers and Vendors. Reads and writes only the
 // Frappe site (underground.mobile APIs + the existing doctype methods). Login check, simple stack navigation,
 // bottom tabs, Android back button, online / offline state with the send-queue count.
 // 2026-11-30: new look - Poppins font, white tab bar with icons and a centre orange "+" (Daily Progress), small
 // offline / waiting pill instead of the full-width bar
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import NetInfo from "@react-native-community/netinfo";
@@ -15,7 +15,7 @@ import { call, logout, M, setCsrf, setServer } from "./src/api";
 import { cached, clearCache, getSetting, queueAll, getServer } from "./src/store";
 import { t, useLang } from "./src/i18n";
 import { onQueueChange, startAutoSync } from "./src/sync";
-import { onPushTap, registerPush, unregisterPush } from "./src/push";
+import { announceNewAlerts, onPushTap, registerPush, unregisterPush } from "./src/push";
 import { C, F, Icon, Nav } from "./src/ui";
 import Login from "./src/screens/Login";
 import Sites from "./src/screens/Sites";
@@ -72,6 +72,18 @@ function Main({ me, onLogout }) {
 			else nav.tab("alerts");
 		});
 	}, [nav]);
+
+	// 2026-12-12: new bell alerts as phone notifications (no Firebase needed): on open, on coming back, and every
+	// "alert_check_seconds" (UG Settings, 0 = off) while the app is open
+	useEffect(() => {
+		const every = Number(me.alert_check_seconds) || 0;
+		if (!every) return undefined;
+		const check = () => announceNewAlerts(me.user);
+		check();
+		const timer = setInterval(check, every * 1000);
+		const sub = AppState.addEventListener("change", (s) => s === "active" && check());
+		return () => { clearInterval(timer); sub.remove(); };
+	}, [me.user, me.alert_check_seconds]);
 
 	useEffect(() => NetInfo.addEventListener((x) => setOnline(x.isConnected !== false)), []);
 	useEffect(() => {

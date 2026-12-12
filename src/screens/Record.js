@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-12  (step-by-step: one part of the form per step, then Check & Save; big Take Photo)
 // 2026-12-01: one Punch Point / Material Request / ROW Application (new or existing) as a form built by the server
 // (underground.mobile.record): fields in form order with sub-headings, shown like the desk (depends_on), editable only
 // where the user's Role Permissions allow. Save = insert() / save() on the server (needs internet). Photo tables take
@@ -11,8 +11,8 @@ import { photoBase64, deletePhotoFile } from "../store";
 import { t } from "../i18n";
 import { shows } from "../depends";
 import CameraScreen from "../CameraScreen";
-import { ChildTable, FormField, ReadLine, outValue } from "../FormField";
-import { Badge, Btn, Card, DecisionBanner, Header, Icon, PhotoGrid, ReasonModal, Status, T, C, useData, useNav } from "../ui";
+import { ChildTable, FormField, ReadLine, outValue, shown } from "../FormField";
+import { Ask, Badge, Btn, Card, CheckRow, DecisionBanner, Header, Icon, PhotoGrid, ReasonModal, Status, StepFooter, Steps, T, C, useData, useNav } from "../ui";
 
 export default function Record({ doctype, name: firstName, site }) {
 	const nav = useNav();
@@ -25,7 +25,7 @@ export default function Record({ doctype, name: firstName, site }) {
 	const [msg, setMsg] = useState("");
 	const [asking, setAsking] = useState(null);
 	const scroll = useRef(null); // 2026-12-02: "Correct & Send Again" scrolls to the form
-	const formY = useRef(0);
+	const [step, setStep] = useState(0); // 2026-12-12: step-by-step form
 	const [err, setErr] = useState("");
 
 	const doc = { ...((x && x.doc) || {}), ...edit };
@@ -126,8 +126,8 @@ export default function Record({ doctype, name: firstName, site }) {
 					</View>
 					{f.editable ? (
 						name ? (
-							<Btn small icon="camera-outline" title={busy === f.fieldname ? t("Loading…") : t("Take Photo")} disabled={!!busy} onPress={() => setCamera(f.fieldname)} style={{ marginTop: 8, alignSelf: "flex-start" }} />
-						) : <T small muted style={{ marginTop: 6 }}>{t("Save first")}</T>
+							<Btn icon="camera-outline" title={busy === f.fieldname ? t("Loading…") : t("Take Photo")} disabled={!!busy} onPress={() => setCamera(f.fieldname)} style={{ marginTop: 8, minHeight: 56 }} />
+						) : <T muted style={{ marginTop: 6 }}>{t("Photos can be added after you Save")}</T>
 					) : null}
 				</View>
 			);
@@ -151,6 +151,20 @@ export default function Record({ doctype, name: firstName, site }) {
 		else groups.push({ heading: f.heading, fields: [f] });
 	}
 	const status = x && (doc.status || doc.permission_status || doc.application_status);
+
+	// 2026-12-12: user's ask - simple entry: each part of the form is one step (big Back / Next), then Check & Save
+	// (every filled box in plain words, red cross on a required box left empty). Read-only records show all parts.
+	const shownGroups = groups.map((g) => ({ ...g, items: g.fields.map(input).filter(Boolean) })).filter((g) => g.items.length);
+	const wizard = !!x && x.can_write && shownGroups.length > 0;
+	const lastStep = shownGroups.length; // the Check & Save step
+	const at = Math.min(step, lastStep);
+	const go = (n) => { setErr(""); setStep(n); if (scroll.current) scroll.current.scrollTo({ y: 0, animated: false }); };
+	const needed = (f) => f.editable && (f.reqd || (f.mandatory_depends_on && shows(f.mandatory_depends_on, doc)));
+	const empty = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
+	const missingIn = (g) => g.fields.filter((f) => needed(f) && f.fieldtype !== "Photos" && empty(val(f)));
+	const stepOk = at >= lastStep || !shownGroups[at] || !missingIn(shownGroups[at]).length;
+	const shownText = (f, v) => (f.fieldtype === "Check" ? (v ? t("Yes") : t("No")) : f.fieldtype === "Photos" || f.fieldtype === "Table"
+		|| f.fieldtype === "Table MultiSelect" ? String((v || []).length) : shown(v, f));
 
 	return (
 		<View style={{ flex: 1 }}>
@@ -176,30 +190,54 @@ export default function Record({ doctype, name: firstName, site }) {
 						{x.decision ? (
 							<DecisionBanner {...x.decision}
 								hint={x.decision.tone === "bad" && x.can_write ? t("Correct it below and send it again.") : null}
-								onAction={x.decision.tone === "bad" && x.can_write ? () => scroll.current && scroll.current.scrollTo({ y: formY.current, animated: true }) : null} />
+								onAction={x.decision.tone === "bad" && x.can_write ? () => go(0) : null} />
 						) : null}
-						<View onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }} />
-						{groups.map((g, i) => {
-							const items = g.fields.map(input).filter(Boolean);
-							return items.length ? (
-								<Card key={i}>
-									{g.heading ? <T bold style={{ fontSize: 15, marginBottom: 10 }}>{t(g.heading)}</T> : null}
-									{items}
-								</Card>
-							) : null;
-						})}
+						{!wizard ? shownGroups.map((g, i) => (
+							<Card key={i}>
+								{g.heading ? <T bold style={{ fontSize: 15, marginBottom: 10 }}>{t(g.heading)}</T> : null}
+								{g.items}
+							</Card>
+						)) : (
+							<>
+								{shownGroups.length > 0 ? (
+									<Steps labels={[...shownGroups.map((g, i) => (g.heading ? t(g.heading) : `${t("Part")} ${i + 1}`)), t("Check & Save")]}
+										at={at} onGo={go} canNext={stepOk} />
+								) : null}
+								{at < lastStep ? (
+									<Card>
+										<Ask hint={missingIn(shownGroups[at]).length ? t("Boxes with * must be filled") : null}>
+											{shownGroups[at].heading ? t(shownGroups[at].heading) : t(x.title)}
+										</Ask>
+										{shownGroups[at].items}
+									</Card>
+								) : (
+									<Card>
+										<Ask>{t("Check and Save")}</Ask>
+										{shownGroups.map((g, gi) => g.fields.filter((f) => f.editable || !empty(val(f))).map((f) => {
+											const v = val(f);
+											const bad = needed(f) && f.fieldtype !== "Photos" && empty(v);
+											return (
+												<CheckRow key={f.fieldname} label={t(f.label)} ok={!bad}
+													value={bad ? t("Missing") : empty(v) ? "-" : shownText(f, v)} onEdit={() => go(gi)} />
+											);
+										}))}
+									</Card>
+								)}
+							</>
+						)}
 						{err ? <T color={C.red} style={{ marginBottom: 10 }}>{err}</T> : null}
 						{msg ? <T color={C.green} bold style={{ marginBottom: 10 }}>{msg}</T> : null}
-						{(x.actions || []).map((a) => (
+						{(!wizard || at === lastStep) && (x.actions || []).map((a) => (
 							<Btn key={a.label} ghost={!!a.reason} color={a.reason ? C.red : undefined} icon={a.reason ? "arrow-undo-outline" : "checkmark-done-outline"} title={busy === a.label ? t("Loading…") : a.label} disabled={!!busy || changed} onPress={() => act(a)} style={{ marginBottom: 10 }} />
 						))}
 						<ReasonModal visible={!!asking} title={asking ? asking.label : ""} onCancel={() => setAsking(null)} onOk={(r) => act(asking, r)} />
-						{x.can_write ? (
-							<Btn icon="save-outline" title={busy === "save" ? t("Loading…") : t("Save")} disabled={(!changed && !!name) || !!busy} onPress={save} style={{ minHeight: 56 }} />
-						) : null}
 					</>
 				) : null}
 			</ScrollView>
+			{wizard ? (
+				<StepFooter at={at} last={lastStep} canNext={stepOk} blocked={t("Fill the * boxes first")} onGo={go}
+					onSave={save} saving={(!changed && !!name) || !!busy} saveTitle={busy === "save" ? t("Loading…") : t("Save")} />
+			) : null}
 		</View>
 	);
 }

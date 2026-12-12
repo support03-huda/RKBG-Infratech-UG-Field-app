@@ -1,4 +1,4 @@
-// Last edited: 2026-11-30
+// Last edited: 2026-12-12  (says in plain words when it is ready)
 // 2026-11-28: live camera only (no gallery). A photo can be taken only with a GPS fix; date-time + GPS are printed
 // on the photo (react-native-view-shot) and also returned as values for the UG Photo row fields.
 import { useEffect, useRef, useState } from "react";
@@ -108,8 +108,12 @@ export default function CameraScreen({ label, caption, single, onPhoto, onClose 
 			)}
 			<View style={st.bar}>
 				{caption ? <Text style={[st.white, { fontWeight: "700", fontSize: 17, marginBottom: 4 }]}>{t(caption)}</Text> : null}
-				<Text style={st.white}>
-					{pos ? `${t("GPS")} ±${Math.round(pos.acc)} m` : t("Waiting for GPS…")}
+				{/* 2026-12-12: plain words - wait for the location, then "Ready: press the red button" */}
+				<Text style={[st.white, st.say, { color: pos && ready ? "#86EFAC" : "#FCD34D" }]}>
+					{!pos ? t("Finding your location… please wait") : !ready ? t("Starting camera… please wait") : t("Ready: press the red button")}
+				</Text>
+				<Text style={[st.white, { opacity: 0.75 }]}>
+					{pos ? `${t("GPS")} ±${Math.round(pos.acc)} m` : ""}
 					{count ? `  ·  ${count} ${t("Photos")}` : ""}
 				</Text>
 				{pos && pos.mocked ? <Text style={{ color: "#FCA5A5" }}>Mock location!</Text> : null}
@@ -132,6 +136,7 @@ const st = StyleSheet.create({
 	full: { flex: 1, backgroundColor: "#000" },
 	center: { alignItems: "center", justifyContent: "center", padding: 20 },
 	white: { color: "#fff", fontSize: 15 },
+	say: { fontSize: 18, fontWeight: "700", marginBottom: 4 }, // 2026-12-12
 	bar: { backgroundColor: "rgba(0,0,0,0.85)", padding: 14, paddingBottom: 24 },
 	buttons: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 12 },
 	shutter: { width: 74, height: 74, borderRadius: 37, borderWidth: 5, borderColor: "#fff" },

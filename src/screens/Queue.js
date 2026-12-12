@@ -1,4 +1,4 @@
-// Last edited: 2026-11-30
+// Last edited: 2026-12-12  (big Approve ✓ / Reject ✗ buttons with icons, no small action buttons)
 // 2026-11-30: a queued Survey shows as Survey and Edit opens the Survey screen
 // 2026-11-28: entries saved on the phone and not yet in Frappe
 import { useEffect, useState } from "react";
@@ -39,9 +39,9 @@ export default function Queue() {
 						<T small>{t(it.kind === "survey" ? "Survey" : "Daily Progress")} · {it.photos.length} {t("Photos")}{it.dpr ? ` · ${it.dpr}` : ""}</T>
 						{it.failed ? <T small color={C.red}>{it.error}</T> : null}
 						<View style={s.btns}>
-							<Btn ghost small icon="create-outline" title={t("Edit")} onPress={() => (it.kind === "survey" ? nav.push("survey", { site: it.site }) : nav.push("dprForm", { site: it.site, date: it.date }))} style={{ flex: 1 }} />
-							{it.failed ? <Btn small title={t("Retry")} onPress={() => syncAll({ retryFailed: true })} style={{ flex: 1 }} /> : null}
-							<Btn small color={C.red} title={t("Delete")} onPress={() => remove(it)} style={{ flex: 1 }} />
+							<Btn ghost icon="create-outline" title={t("Edit")} onPress={() => (it.kind === "survey" ? nav.push("survey", { site: it.site }) : nav.push("dprForm", { site: it.site, date: it.date }))} style={{ flex: 1 }} />
+							{it.failed ? <Btn icon="refresh" title={t("Retry")} onPress={() => syncAll({ retryFailed: true })} style={{ flex: 1 }} /> : null}
+							<Btn icon="trash-outline" color={C.red} title={t("Delete")} onPress={() => remove(it)} style={{ flex: 1 }} />
 						</View>
 					</Card>
 				)}

@@ -1,12 +1,12 @@
-// Last edited: 2026-12-01
+// Last edited: 2026-12-12  (short Select = big choice buttons, Check = big tap row, Int = - / + box, bigger chips)
 // 2026-12-01: form inputs built from a Frappe field (fieldtype / options / label) for the app's record screens: text,
 // numbers, date (type or calendar), Select as buttons, Check as a switch, Link with a search list (Frappe's own
 // frappe.desk.search.search_link, so the user's permissions apply), Attach upload, and child-table rows.
 import { useEffect, useState } from "react";
-import { FlatList, Modal, Pressable, StyleSheet, Switch, TextInput, View } from "react-native";
+import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { call } from "./api";
 import { t } from "./i18n";
-import { Btn, DateField, Field, Icon, T, C, date, dateTime, num, s } from "./ui";
+import { BigChoice, Btn, DateField, Field, Icon, Stepper, T, C, date, dateTime, num, s } from "./ui";
 
 export const NUM = ["Int", "Float", "Currency", "Percent"];
 
@@ -39,7 +39,7 @@ export function Options({ options, value, onChange }) {
 				return (
 					<Pressable key={o} onPress={() => onChange(on ? "" : o)} style={[st.chip, on && st.chipOn]}>
 						{on ? <Icon name="checkmark" size={14} color="#fff" /> : null}
-						<T small bold={on} color={on ? "#fff" : C.text}>{t(o)}</T>
+						<T bold={on} color={on ? "#fff" : C.text} style={{ fontSize: 15 }}>{t(o)}</T>
 					</Pressable>
 				);
 			})}
@@ -105,21 +105,29 @@ export function LinkField({ label, doctype, query, value, onChange, editable = t
 // one input for a field; onUpload(f) for Attach (the record must be saved first)
 export function FormField({ f, value, onChange, onUpload, busy, required }) {
 	const label = t(f.label) + (required ? " *" : "");
+	// 2026-12-12: user's ask - simple entry: a short choice list is big buttons, Yes/No one big tap row, a whole number
+	// the - / + box
 	if (f.fieldtype === "Select") {
+		const list = String(f.options || "").split("\n").filter(Boolean);
 		return (
 			<View>
-				<T muted small style={{ marginBottom: 6 }}>{label}</T>
-				<Options options={f.options} value={value || ""} onChange={onChange} />
+				<T bold style={{ marginBottom: 8, fontSize: 15 }}>{label}</T>
+				{list.length <= 5
+					? <BigChoice options={list.map((o) => [o, t(o)])} value={value || ""} onChange={onChange} />
+					: <Options options={f.options} value={value || ""} onChange={onChange} />}
 			</View>
 		);
 	}
 	if (f.fieldtype === "Check") {
 		return (
-			<View style={st.check}>
-				<T small style={{ flex: 1 }}>{label}</T>
-				<Switch value={!!value} onValueChange={onChange} trackColor={{ true: C.orange }} />
-			</View>
+			<Pressable onPress={() => onChange(!value)} style={[st.checkBig, !!value && { borderColor: C.orange, backgroundColor: C.orange2 }]}>
+				<Icon name={value ? "checkbox" : "square-outline"} size={28} color={value ? C.orange : C.grey} />
+				<T bold={!!value} style={{ flex: 1, fontSize: 16 }}>{label}</T>
+			</Pressable>
 		);
+	}
+	if (f.fieldtype === "Int") {
+		return <Stepper label={label} value={value === null || value === undefined ? "" : String(value)} onChange={onChange} keyboardType="number-pad" />;
 	}
 	if (f.fieldtype === "Date") return <DateField label={label} value={value || ""} onChange={onChange} />;
 	if (f.fieldtype === "Link") return <LinkField label={label} doctype={f.options} query={f.query} value={value || ""} onChange={onChange} />;
@@ -190,10 +198,12 @@ export function ChildTable({ f, rows, onChange }) {
 
 const st = StyleSheet.create({
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
-	chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.line },
+	chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, borderRadius: 12, /* 2026-12-12: bigger */ backgroundColor: C.card, borderWidth: 1.5, borderColor: C.line },
 	chipOn: { backgroundColor: C.orange, borderColor: C.orange },
 	link: { flexDirection: "row", alignItems: "center", gap: 8 },
 	option: { paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line },
+	checkBig: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingHorizontal: 14, marginBottom: 12, borderRadius: 16,
+		borderWidth: 1.5, borderColor: C.line, backgroundColor: C.card }, // 2026-12-12
 	check: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4, marginBottom: 8 },
 	ro: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderColor: C.line },
 	row: { backgroundColor: C.bg, borderRadius: 12, padding: 10, marginBottom: 8 },

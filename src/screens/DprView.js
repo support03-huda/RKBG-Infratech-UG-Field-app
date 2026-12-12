@@ -1,4 +1,4 @@
-// Last edited: 2026-12-11  (Photo History: photos replaced after a reject / retake stay visible with the PM's remark then)
+// Last edited: 2026-12-12  (big Approve ✓ / Reject ✗ buttons with icons, no small action buttons; Photo History: photos replaced after a reject / retake stay visible with the PM's remark then)
 // 2026-12-01: + Needs Correction (PM returns the DPR with remarks); a Rejected DPR is final
 // 2026-11-28: one Daily Progress with its GPS photos; the PM approves / rejects it (same server methods as the desk)
 import { useState } from "react";
@@ -26,8 +26,8 @@ export function ApproveButtons({ name, onDone }) {
 	return (
 		<View>
 			<View style={s.btns}>
-				<Btn ghost color={C.red} title={t("Reject")} disabled={busy} onPress={() => setAsking("reject")} style={{ flex: 1 }} />
-				<Btn color={C.green} title={t("Approve")} disabled={busy} onPress={() => act("approve")} style={{ flex: 1 }} />
+				<Btn ghost icon="close-circle-outline" color={C.red} title={t("Reject")} disabled={busy} onPress={() => setAsking("reject")} style={{ flex: 1 }} />
+				<Btn icon="checkmark-circle-outline" color={C.green} title={t("Approve")} disabled={busy} onPress={() => act("approve")} style={{ flex: 1 }} />
 			</View>
 			{/* 2026-12-01: back to the team with remarks; the corrected DPR comes back as Pending */}
 			<Btn ghost small color={C.amber} icon="arrow-undo-outline" title={t("Needs Correction")} disabled={busy} onPress={() => setAsking("needs_correction")} style={{ marginTop: 8 }} />

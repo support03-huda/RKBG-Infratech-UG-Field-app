@@ -1,4 +1,4 @@
-// Last edited: 2026-12-10  (uploading the SLD no longer wipes survey values typed but not saved yet)
+// Last edited: 2026-12-12  (step-by-step: Status -> Route ("I am here" GPS buttons) -> Permissions -> Photos -> SLD -> Check & Save; big choices; 2026-12-10: uploading the SLD no longer wipes survey values typed but not saved yet)
 // 2026-12-01: Survey Approval card (PM approves / rejects), SLD card (PM: SLD Prepared, SLD file, signatures),
 // "Survey Photos Received" now shown as set by the server from the photos
 // 2026-11-30: dates with a calendar; the saved survey photos open big on a tap (PhotoGrid)
@@ -15,7 +15,7 @@ import { t } from "../i18n";
 import { queueSurvey } from "../sync";
 import CameraScreen from "../CameraScreen";
 import { LinkField } from "../FormField"; // 2026-12-01
-import { Badge, Btn, Card, DateField, DecisionBanner, Field, PhotoGrid, Header, Icon, ReasonModal, Row, Status, T, C, askPermanent, num, today, useData, useNav } from "../ui";
+import { Ask, Badge, BigChoice, BigPhoto, Btn, Card, CheckRow, DateField, DecisionBanner, Field, PhotoGrid, Header, Icon, ReasonModal, Row, Status, StepFooter, Steps, Stepper, T, C, askPermanent, num, today, useData, useNav } from "../ui";
 
 const str = (v) => (v === null || v === undefined || v === 0 ? "" : String(v));
 const NUMS = ["survey_length", "survey_start_latitude", "survey_start_longitude", "survey_latitude", "survey_longitude", "recommended_length"];
@@ -111,7 +111,7 @@ function Chips({ options, value, onChange, multi, disabled }) {
 			{options.map((o) => (
 				<Pressable key={o} onPress={() => press(o)} style={[st.chip, on(o) && st.chipOn, disabled && { opacity: 0.5 }]}>
 					{on(o) ? <Icon name="checkmark" size={14} color="#fff" /> : null}
-					<T small bold={on(o)} color={on(o) ? "#fff" : C.text}>{t(o)}</T>
+					<T bold={on(o)} color={on(o) ? "#fff" : C.text} style={{ fontSize: 15 }}>{t(o)}</T>
 				</Pressable>
 			))}
 		</View>
@@ -125,12 +125,13 @@ export default function Survey({ site }) {
 	const [sldBusy, setSldBusy] = useState(false); // 2026-12-01
 	const [sldFile, setSldFile] = useState(null); // 2026-12-10: the SLD just uploaded (shown without reloading the form)
 	const scroll = useRef(null); // 2026-12-02: "Correct & Send Again" scrolls to the form
-	const formY = useRef(0);
 	const [photos, setPhotos] = useState([]);
 	const [camera, setCamera] = useState(false);
 	const [gps, setGps] = useState("");
 	const [msg, setMsg] = useState("");
 	const [err, setErr] = useState("");
+	const [step, setStep] = useState(0); // 2026-12-12: step-by-step survey
+	const [typing, setTyping] = useState(""); // 2026-12-12: lat / long typed by hand (start / end)
 	const key = `survey:${site}`;
 
 	// the unsent survey on the phone first, else what Frappe has
@@ -184,11 +185,11 @@ export default function Survey({ site }) {
 
 	async function save() {
 		setErr("");
-		if (done && !v.survey_actual_date) { setErr(t("Enter the Survey Actual Date")); return; }
+		if (done && !v.survey_actual_date) { setErr(t("Enter the Survey Actual Date")); setStep(0); return; }
 		// 2026-11-30: a typed date must be YYYY-MM-DD
-		if ([v.survey_planned_date, v.survey_actual_date].some((d) => d && !/^\d{4}-\d{2}-\d{2}$/.test(d))) { setErr(t("Date must be YYYY-MM-DD")); return; }
-		if (overPo && !v.length_extension_recommendation) { setErr(t("Choose Length Extension")); return; }
-		if (v.length_extension_recommendation === "Recommended" && overPo && !v.length_extension_reason) { setErr(t("Enter the Length Extension Reason")); return; }
+		if ([v.survey_planned_date, v.survey_actual_date].some((d) => d && !/^\d{4}-\d{2}-\d{2}$/.test(d))) { setErr(t("Date must be YYYY-MM-DD")); setStep(0); return; }
+		if (overPo && !v.length_extension_recommendation) { setErr(t("Choose Length Extension")); setStep(1); return; }
+		if (v.length_extension_recommendation === "Recommended" && overPo && !v.length_extension_reason) { setErr(t("Enter the Length Extension Reason")); setStep(1); return; }
 		const values = { survey_authorities: v.survey_authorities };
 		TEXTS.forEach((f) => { values[f] = v[f] || null; });
 		NUMS.forEach((f) => { values[f] = v[f] === "" ? 0 : Number(v[f]) || 0; });
@@ -225,131 +226,171 @@ export default function Survey({ site }) {
 		setSldBusy(false);
 	}
 
+	// 2026-12-12: user's ask - simple data entry: the survey in steps, one thing per screen, big buttons, plain words.
+	// A survey the user may only view shows every part one below the other.
+	const hasSld = !!x && (x.can_sld || !!x.sld_file);
+	const STEP_KEYS = ["status", "route", "authorities", "photos", ...(hasSld ? ["sld"] : []), "check"];
+	const STEP_LABELS = { status: t("Status"), route: t("Route"), authorities: t("Permissions"), photos: t("Photos"), sld: t("SLD"), check: t("Check & Save") };
+	const last = STEP_KEYS.length - 1;
+	const at = Math.min(step, last);
+	const go = (n) => { setErr(""); setStep(n); if (scroll.current) scroll.current.scrollTo({ y: 0, animated: false }); };
+	const goKey = (k) => go(STEP_KEYS.indexOf(k));
+	const gpsSet = (la, lo) => !!(v && v[la] && v[lo]);
+	const allPhotos = ((x && x.photos) || []).length + photos.length;
+
+	const blocks = !x || !v ? {} : {
+		status: (
+			<Card key="status">
+				<Ask>{t("Is the survey done?")}</Ask>
+				<BigChoice disabled={ro} value={v.survey_status}
+					options={[["Pending", t("Not done yet"), "time-outline"], ["Done", t("Yes, survey done"), "checkmark-done-outline"]]}
+					onChange={(o) => setV((a) => ({ ...a, survey_status: o, survey_actual_date: o === "Done" ? a.survey_actual_date || today() : a.survey_actual_date }))} />
+				<DateField label={t("Planned Date")} value={v.survey_planned_date} onChange={set("survey_planned_date")} editable={!ro} />
+				{done ? <DateField label={t("Actual Date")} value={v.survey_actual_date} onChange={set("survey_actual_date")} editable={!ro} /> : null}
+				<Field label={t("Survey SPOC")} value={v.survey_spoc} onChangeText={set("survey_spoc")} editable={!ro} />
+				<LinkField label={t("Survey Assigned To")} doctype="User" query={SITE + "survey_team_users"} value={v.survey_assigned_to || ""} onChange={set("survey_assigned_to")} editable={!ro} />
+			</Card>
+		),
+		route: (
+			<Card key="route">
+				<Ask hint={t("Stand at the point and press the button: the phone fills the location")}>{t("Where does the route start and end?")}</Ask>
+				{[["start", t("START point (Tapping)"), "survey_start_latitude", "survey_start_longitude", "flag-outline"],
+					["end", t("END point (Tower)"), "survey_latitude", "survey_longitude", "flag"]].map(([k, label, la, lo, icon]) => (
+					<View key={k} style={st.gpsBox}>
+						<View style={st.gpsHead}>
+							<Icon name={gpsSet(la, lo) ? "checkmark-circle" : icon} size={24} color={gpsSet(la, lo) ? C.green : C.orange} />
+							<T bold style={{ fontSize: 16, flex: 1 }}>{label}</T>
+						</View>
+						{!ro ? (
+							<Btn icon="locate" title={gps === k ? t("Finding location…") : gpsSet(la, lo) ? t("Take location again") : t("I am here – take location")}
+								disabled={!!gps} onPress={() => here(k)} style={{ minHeight: 56, marginBottom: 8 }} ghost={gpsSet(la, lo)} />
+						) : null}
+						<T muted small>{gpsSet(la, lo) ? `${v[la]}, ${v[lo]}` : t("No location yet")}</T>
+						{!ro ? (
+							<Pressable onPress={() => setTyping(typing === k ? "" : k)} hitSlop={6}>
+								<T small bold color={C.orange} style={{ marginTop: 6 }}>{typing === k ? t("Hide") : t("Type it by hand")}</T>
+							</Pressable>
+						) : null}
+						{typing === k ? (
+							<View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
+								<View style={{ flex: 1 }}><Field label={t("Latitude")} value={v[la]} onChangeText={set(la)} keyboardType="decimal-pad" /></View>
+								<View style={{ flex: 1 }}><Field label={t("Longitude")} value={v[lo]} onChangeText={set(lo)} keyboardType="decimal-pad" /></View>
+							</View>
+						) : null}
+					</View>
+				))}
+				<View style={{ height: 12 }} />
+				<Stepper label={t("Survey Length")} icon="resize-outline" unit={t("metre")} value={v.survey_length} onChange={set("survey_length")} step={10} editable={!ro} />
+				<T muted small style={{ marginTop: -8, marginBottom: 12 }}>
+					{t("PO length")}: {x.po_civil_length ? `${num(x.po_civil_length, 0)} m` : "-"}{x.kmz_route_length ? `  ·  KMZ: ${num(x.kmz_route_length, 0)} m` : ""}
+				</T>
+				<Field label={t("Tapping Point")} value={v.survey_tapping_point} onChangeText={set("survey_tapping_point")} editable={!ro} />
+				{overPo ? (
+					<Card tone="cream">
+						<Ask hint={`${num(v.survey_length, 0)} m > PO ${num(x.po_civil_length, 0)} m`}>{t("The route is longer than the PO. Extra length needed?")}</Ask>
+						<BigChoice disabled={ro} value={v.length_extension_recommendation} onChange={set("length_extension_recommendation")}
+							options={[["Recommended", t("Yes, extra length needed")], ["Not Required", t("No, not needed")]]} />
+						{v.length_extension_recommendation === "Recommended" ? (
+							<>
+								<Field label={t("Reason")} value={v.length_extension_reason} onChangeText={set("length_extension_reason")} multiline editable={!ro} />
+								<Stepper label={t("Recommended Length")} unit={t("metre")} value={v.recommended_length} onChange={set("recommended_length")} step={10} editable={!ro} />
+							</>
+						) : null}
+					</Card>
+				) : null}
+			</Card>
+		),
+		authorities: (
+			<Card key="authorities">
+				<Ask hint={t("Tap every office whose permission is needed. Tap again to remove.")}>{t("Which permissions (ROW) are needed?")}</Ask>
+				<Chips multi options={x.authority_types || []} value={v.survey_authorities} onChange={set("survey_authorities")} disabled={ro} />
+				<Field label={t("Remarks")} value={v.survey_remarks} onChangeText={set("survey_remarks")} multiline editable={!ro} />
+			</Card>
+		),
+		photos: (
+			<Card key="photos">
+				<Ask hint={t("Take photos along the route. Location and time are added by themselves.")}>{t("Take survey photos")}</Ask>
+				{!ro ? <BigPhoto height={150} done={false} onPress={() => setCamera(true)} /> : null}
+				<View style={[st.thumbs, { marginTop: 12 }]}>
+					<PhotoGrid photos={x.photos || []} />
+					{photos.map((p) => (
+						<View key={p.id}>
+							<Image source={{ uri: p.uri }} style={st.thumb} />
+							<Pressable style={st.remove} hitSlop={8} onPress={() => { deletePhotoFile(p.uri); setPhotos((a) => a.filter((y) => y.id !== p.id)); }}>
+								<T color="#fff" bold>×</T>
+							</Pressable>
+						</View>
+					))}
+				</View>
+				<T bold style={{ marginTop: 10 }} color={allPhotos ? C.green : C.muted}>{allPhotos ? `${allPhotos} ${t("Photos")} ✓` : t("No photos yet")}</T>
+			</Card>
+		),
+		sld: hasSld ? (
+			<Card key="sld">
+				<Ask>{t("Is the SLD ready?")}</Ask>
+				<BigChoice disabled={!sldEdit} value={v.sld_prepared} onChange={set("sld_prepared")}
+					options={[["Yes", t("Yes, SLD ready")], ["No", t("Not yet")]]} />
+				<View style={[st.head, { marginBottom: 14 }]}>
+					<T style={{ flex: 1 }} numberOfLines={1}>
+						{sldFile || x.sld_file ? `📄 ${decodeURIComponent(String(sldFile || x.sld_file).split("/").pop())}` : t("No SLD file yet")}
+					</T>
+					{sldEdit ? (
+						<Btn icon="attach-outline" title={sldBusy ? t("Loading…") : t(sldFile || x.sld_file ? "Change" : "Upload SLD")} disabled={sldBusy} onPress={uploadSld} />
+					) : null}
+				</View>
+				<T bold style={{ marginBottom: 8 }}>{t("Airtel Signature on SLD")}</T>
+				<BigChoice disabled={!sldEdit} value={v.airtel_sld_signature} onChange={set("airtel_sld_signature")}
+					options={[["Pending", t("Not received")], ["Received", t("Received")]]} />
+				<T bold style={{ marginBottom: 8 }}>{t("RKBG Signature on SLD")}</T>
+				<BigChoice disabled={!sldEdit} value={v.rkbg_sld_signature} onChange={set("rkbg_sld_signature")}
+					options={[["Pending", t("Not received")], ["Received", t("Received")]]} />
+			</Card>
+		) : null,
+		check: (
+			<Card key="check">
+				<Ask>{t("Check and Save")}</Ask>
+				<CheckRow icon="clipboard-outline" label={t("Survey Status")} ok={done} value={done ? t("Yes, survey done") : t("Not done yet")} onEdit={() => goKey("status")} />
+				{done ? <CheckRow icon="calendar-outline" label={t("Actual Date")} ok={!!v.survey_actual_date} value={v.survey_actual_date} onEdit={() => goKey("status")} /> : null}
+				<CheckRow icon="flag-outline" label={t("START point (Tapping)")} ok={gpsSet("survey_start_latitude", "survey_start_longitude")}
+					value={gpsSet("survey_start_latitude", "survey_start_longitude") ? t("Taken") : t("Missing")} onEdit={() => goKey("route")} />
+				<CheckRow icon="flag" label={t("END point (Tower)")} ok={gpsSet("survey_latitude", "survey_longitude")}
+					value={gpsSet("survey_latitude", "survey_longitude") ? t("Taken") : t("Missing")} onEdit={() => goKey("route")} />
+				<CheckRow icon="resize-outline" label={t("Survey Length")} ok={!!Number(v.survey_length)} value={v.survey_length ? `${v.survey_length} ${t("metre")}` : t("Missing")} onEdit={() => goKey("route")} />
+				{overPo ? <CheckRow icon="alert-circle-outline" label={t("Length Extension")} ok={!!v.length_extension_recommendation}
+					value={v.length_extension_recommendation ? t(v.length_extension_recommendation) : t("Missing")} onEdit={() => goKey("route")} /> : null}
+				<CheckRow icon="document-text-outline" label={t("Permissions")} ok value={(v.survey_authorities || []).map(t).join(", ") || t("None")} onEdit={() => goKey("authorities")} />
+				<CheckRow icon="images-outline" label={t("Photos")} ok={!!allPhotos} value={String(allPhotos)} onEdit={() => goKey("photos")} />
+				{hasSld ? <CheckRow icon="git-network-outline" label={t("SLD")} ok={v.sld_prepared === "Yes"} value={v.sld_prepared === "Yes" ? t("Yes, SLD ready") : t("Not yet")} onEdit={() => goKey("sld")} /> : null}
+			</Card>
+		),
+	};
+
 	return (
 		<View style={{ flex: 1 }}>
 			<Header back title={t("Survey")} />
-			<ScrollView ref={scroll} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+			<ScrollView ref={scroll} contentContainerStyle={{ padding: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
 				<Status loading={loading && !x} error={error && !x ? error : ""} />
 				{x && v ? (
 					<>
 						<Card tone="teal">
-							<T light bold numberOfLines={1}>{x.node_id || site}</T>
+							<T light bold numberOfLines={1} style={{ fontSize: 17 }}>{x.node_id || site}</T>
 							<T light small numberOfLines={1} style={{ opacity: 0.75 }}>{x.node_name}</T>
-							<T light small style={{ marginTop: 8, opacity: 0.85 }}>
-								{t("PO length")}: {x.po_civil_length ? `${num(x.po_civil_length, 0)} m` : "-"}
-								{x.kmz_route_length ? `  ·  KMZ: ${num(x.kmz_route_length, 0)} m` : ""}
-							</T>
 						</Card>
 						{ro ? <Card tone="cream"><T>{t(x.locked ? "Survey & SLD is saved permanently. Only the COO, Admin or MIS can unlock it." : "You can only view this survey.")}</T></Card> : null}
-						{/* 2026-12-02: COO / Admin / MIS unlock the survey section */}
 						{x.can_unlock ? <UnlockButton site={site} level={x.level} onDone={reload} /> : null}
-						{/* 2026-12-01: approval of a Done survey */}
-						{x.survey_status === "Done" ? <ApprovalCard x={{ ...x, can_approve: x.can_approve && !x.locked }} onDone={reload} onCorrect={() => scroll.current && scroll.current.scrollTo({ y: formY.current, animated: true })} /> : null}
-
-						<View onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }} />
-						<Card>
-							<T bold style={st.h}>{t("Survey Status")}</T>
-							<Chips options={["Pending", "Done"]} value={v.survey_status} disabled={ro}
-								onChange={(o) => setV((a) => ({ ...a, survey_status: o, survey_actual_date: o === "Done" ? a.survey_actual_date || today() : a.survey_actual_date }))} />
-							{/* 2026-11-30: dates - type or pick from the calendar */}
-							<DateField label={t("Planned Date")} value={v.survey_planned_date} onChange={set("survey_planned_date")} editable={!ro} />
-							{done ? <DateField label={t("Actual Date")} value={v.survey_actual_date} onChange={set("survey_actual_date")} editable={!ro} /> : null}
-							<Field label={t("Survey SPOC")} value={v.survey_spoc} onChangeText={set("survey_spoc")} editable={!ro} />
-							{/* 2026-12-01: Assign Survey - a Site Team user (server search query survey_team_users); they get an alert */}
-							<LinkField label={t("Survey Assigned To")} doctype="User" query={SITE + "survey_team_users"} value={v.survey_assigned_to || ""} onChange={set("survey_assigned_to")} editable={!ro} />
-						</Card>
-
-						<Card>
-							<T bold style={st.h}>{t("Route")}</T>
-							<Field label={t("Survey Length (m)")} value={v.survey_length} onChangeText={set("survey_length")} keyboardType="decimal-pad" editable={!ro} />
-							<Field label={t("Tapping Point")} value={v.survey_tapping_point} onChangeText={set("survey_tapping_point")} editable={!ro} />
-							{[["start", "Start (Tapping)", "survey_start_latitude", "survey_start_longitude"], ["end", "End (Tower)", "survey_latitude", "survey_longitude"]].map(([k, label, la, lo]) => (
-								<View key={k} style={st.gpsBox}>
-									<View style={st.gpsHead}>
-										<T bold>{t(label)}</T>
-										{!ro ? <Btn small ghost icon="locate-outline" title={gps === k ? "..." : t("I am here")} disabled={!!gps} onPress={() => here(k)} /> : null}
-									</View>
-									<View style={{ flexDirection: "row", gap: 10 }}>
-										<View style={{ flex: 1 }}><Field label={t("Latitude")} value={v[la]} onChangeText={set(la)} keyboardType="decimal-pad" editable={!ro} /></View>
-										<View style={{ flex: 1 }}><Field label={t("Longitude")} value={v[lo]} onChangeText={set(lo)} keyboardType="decimal-pad" editable={!ro} /></View>
-									</View>
-								</View>
-							))}
-						</Card>
-
-						{overPo ? (
-							<Card tone="cream">
-								<T bold style={st.h}>{t("Length Extension")}</T>
-								<T small muted style={{ marginBottom: 8 }}>{num(v.survey_length, 0)} m &gt; PO {num(x.po_civil_length, 0)} m</T>
-								<Chips options={["Recommended", "Not Required"]} value={v.length_extension_recommendation} onChange={set("length_extension_recommendation")} disabled={ro} />
-								{v.length_extension_recommendation === "Recommended" ? (
-									<>
-										<Field label={t("Reason")} value={v.length_extension_reason} onChangeText={set("length_extension_reason")} multiline editable={!ro} />
-										<Field label={t("Recommended Length (m)")} value={v.recommended_length} onChangeText={set("recommended_length")} keyboardType="decimal-pad" editable={!ro} />
-									</>
-								) : null}
-							</Card>
-						) : null}
-
-						<Card>
-							<T bold style={st.h}>{t("Survey Authorities")}</T>
-							<Chips multi options={x.authority_types || []} value={v.survey_authorities} onChange={set("survey_authorities")} disabled={ro} />
-							<Field label={t("Remarks")} value={v.survey_remarks} onChangeText={set("survey_remarks")} multiline editable={!ro} />
-						</Card>
-
-						<Card>
-							<T bold style={st.h}>{t("Survey Photos")}</T>
-							<View style={st.thumbs}>
-								{!ro ? (
-									<Pressable onPress={() => setCamera(true)} style={st.camTile}>
-										<Icon name="camera" size={26} color={C.orange} />
-										<T small bold color={C.orange}>{t("Take Photo")}</T>
-									</Pressable>
-								) : null}
-								<PhotoGrid photos={x.photos || []} />
-								{photos.map((p) => (
-									<View key={p.id}>
-										<Image source={{ uri: p.uri }} style={st.thumb} />
-										<Pressable style={st.remove} hitSlop={8} onPress={() => { deletePhotoFile(p.uri); setPhotos((a) => a.filter((y) => y.id !== p.id)); }}>
-											<T color="#fff" bold>×</T>
-										</Pressable>
-									</View>
-								))}
-							</View>
-							{/* 2026-12-01: set by itself - a photo in the survey means received */}
-							<View style={[st.head, { marginTop: 12 }]}>
-								<T small muted>{t("Survey Photos Received")}</T>
-								<Badge text={(x.photos || []).length || photos.length ? "Yes" : "No"} />
-							</View>
-						</Card>
-
-						{/* 2026-12-01: SLD - the PM prepares it (SLD Prepared, the SLD file, Airtel / RKBG signatures) */}
-						{x.can_sld || x.sld_file ? (
-							<Card>
-								<T bold style={st.h}>{t("SLD")}</T>
-								<T small muted style={{ marginBottom: 6 }}>{t("SLD Prepared")}</T>
-								<Chips options={["Yes", "No"]} value={v.sld_prepared} onChange={set("sld_prepared")} disabled={!sldEdit} />
-								<View style={[st.head, { marginBottom: 12 }]}>
-									<T small style={{ flex: 1 }} numberOfLines={1}>
-										{sldFile || x.sld_file ? `📄 ${decodeURIComponent(String(sldFile || x.sld_file).split("/").pop())}` : t("No SLD file yet")}
-									</T>
-									{sldEdit ? (
-										<Btn small ghost icon="attach-outline" title={sldBusy ? t("Loading…") : t(sldFile || x.sld_file ? "Change" : "Upload SLD")} disabled={sldBusy} onPress={uploadSld} />
-									) : null}
-								</View>
-								<T small muted style={{ marginBottom: 6 }}>{t("Airtel Signature on SLD")}</T>
-								<Chips options={["Pending", "Received"]} value={v.airtel_sld_signature} onChange={set("airtel_sld_signature")} disabled={!sldEdit} />
-								<T small muted style={{ marginBottom: 6 }}>{t("RKBG Signature on SLD")}</T>
-								<Chips options={["Pending", "Received"]} value={v.rkbg_sld_signature} onChange={set("rkbg_sld_signature")} disabled={!sldEdit} />
-							</Card>
-						) : null}
-
-						{err ? <T color={C.red} style={{ marginBottom: 10 }}>{err}</T> : null}
-						{msg ? <T color={C.green} bold style={{ marginBottom: 10 }}>{msg}</T> : null}
-						{!ro ? <Btn icon="cloud-upload-outline" title={t("Save")} disabled={!!msg} onPress={save} style={{ minHeight: 56 }} /> : null}
+						{x.survey_status === "Done" ? <ApprovalCard x={{ ...x, can_approve: x.can_approve && !x.locked }} onDone={reload} onCorrect={() => go(0)} /> : null}
+						{ro ? STEP_KEYS.filter((k) => k !== "check").map((k) => blocks[k]) : (
+							<>
+								<Steps labels={STEP_KEYS.map((k) => STEP_LABELS[k])} at={at} onGo={go} canNext />
+								{blocks[STEP_KEYS[at]]}
+							</>
+						)}
+						{err ? <T color={C.red} bold style={{ marginBottom: 10, fontSize: 15 }}>{err}</T> : null}
+						{msg ? <T color={C.green} bold style={{ marginBottom: 10, fontSize: 15 }}>{msg}</T> : null}
 					</>
 				) : null}
 			</ScrollView>
+			{x && v && !ro ? <StepFooter at={at} last={last} canNext onGo={go} onSave={save} saving={!!msg} /> : null}
 		</View>
 	);
 }
@@ -358,7 +399,7 @@ const st = StyleSheet.create({
 	h: { fontSize: 16, marginBottom: 10 },
 	head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }, // 2026-12-01
 	chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
-	chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
+	chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 24, minHeight: 48, /* 2026-12-12: bigger */ backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
 	chipOn: { backgroundColor: C.teal, borderColor: C.teal },
 	gpsBox: { borderTopWidth: 1, borderColor: C.line, paddingTop: 10, marginTop: 2 },
 	gpsHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },

@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-12  (big Approve ✓ / Reject ✗ buttons with icons, no small action buttons)
 // 2026-12-02: + DPRs to correct (sent back by the PM, with the remark)
 // 2026-12-01: + surveys to approve
 // 2026-12-01: "My Work" for every login (Word file work bucket): COO - PM allocations to approve; surveys assigned to me;
@@ -93,8 +93,8 @@ export default function Approvals() {
 								<T bold onPress={() => nav.push("site", { site: x.name })}>{x.node_id || x.name}</T>
 								<T small muted>{[x.project_manager, x.zone, x.work_type].filter(Boolean).join(" · ")}</T>
 								<View style={s.btns}>
-									<Btn ghost color={C.red} title={t("Reject")} onPress={() => setCooRejecting(x.name)} style={{ flex: 1 }} />
-									<Btn title={t("Approve")} onPress={() => cooDecide(x.name, true)} style={{ flex: 1 }} />
+									<Btn ghost icon="close-circle-outline" color={C.red} title={t("Reject")} onPress={() => setCooRejecting(x.name)} style={{ flex: 1 }} />
+									<Btn icon="checkmark-circle-outline" title={t("Approve")} onPress={() => cooDecide(x.name, true)} style={{ flex: 1 }} />
 								</View>
 							</Card>
 						))}
@@ -106,8 +106,8 @@ export default function Approvals() {
 								<T bold onPress={() => nav.push("section", { site: x.name, level: 0 })}>{x.node_id || x.name} ›</T>
 								<T small muted>{x.project_manager}</T>
 								<View style={s.btns}>
-									<Btn ghost color={C.red} title={t("Reject")} onPress={() => setPlanRejecting(x.name)} style={{ flex: 1 }} />
-									<Btn title={t("Approve")} onPress={() => planDecide(x.name, true)} style={{ flex: 1 }} />
+									<Btn ghost icon="close-circle-outline" color={C.red} title={t("Reject")} onPress={() => setPlanRejecting(x.name)} style={{ flex: 1 }} />
+									<Btn icon="checkmark-circle-outline" title={t("Approve")} onPress={() => planDecide(x.name, true)} style={{ flex: 1 }} />
 								</View>
 							</Card>
 						))}
@@ -132,7 +132,7 @@ export default function Approvals() {
 								</View>
 								<T small muted>{date(d.progress_date)}</T>
 								{d.rejection_reason ? <T small color={C.red}>{t("PM remark")}: {d.rejection_reason}</T> : null}
-								<Btn small icon="refresh" color={C.red} title={t("Correct & Send Again")} onPress={() => nav.push("dprForm", { site: d.ug_site, date: d.progress_date, name: d.name })} style={{ marginTop: 8, alignSelf: "flex-start" }} />
+								<Btn icon="refresh" color={C.red} title={t("Correct & Send Again")} onPress={() => nav.push("dprForm", { site: d.ug_site, date: d.progress_date, name: d.name })} style={{ marginTop: 8, alignSelf: "flex-start" }} />
 							</Card>
 						))}
 						{rejected.map((r) => (
@@ -143,7 +143,7 @@ export default function Approvals() {
 								</View>
 								{r.doctype !== "UG Site" ? <T small muted>{r.name}</T> : null}
 								{r.reason ? <T small color={C.red}>{t("Reason")}: {r.reason}</T> : null}
-								<Btn small icon="refresh" color={C.red} title={t("Correct & Send Again")} onPress={() => openRejected(r)} style={{ marginTop: 8, alignSelf: "flex-start" }} />
+								<Btn icon="refresh" color={C.red} title={t("Correct & Send Again")} onPress={() => openRejected(r)} style={{ marginTop: 8, alignSelf: "flex-start" }} />
 							</Card>
 						))}
 
@@ -173,8 +173,8 @@ export default function Approvals() {
 								<View style={s.cardHead}><T bold style={{ flex: 1 }}>{x.node_id || x.name}</T><Badge text={x.kind || "Project Manager"} /></View>
 								<T small muted>{[x.zone, x.work_type, date(x.pm_request_date)].filter(Boolean).join(" · ")}</T>
 								<View style={s.btns}>
-									<Btn color={C.red} title={t("Reject")} onPress={() => setRejecting(x)} style={{ flex: 1 }} />
-									<Btn color={C.green} title={t("Accept")} onPress={() => respond(x, true)} style={{ flex: 1 }} />
+									<Btn icon="close-circle-outline" color={C.red} title={t("Reject")} onPress={() => setRejecting(x)} style={{ flex: 1 }} />
+									<Btn icon="checkmark-circle-outline" color={C.green} title={t("Accept")} onPress={() => respond(x, true)} style={{ flex: 1 }} />
 								</View>
 							</Card>
 						))}

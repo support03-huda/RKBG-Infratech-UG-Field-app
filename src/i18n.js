@@ -1,4 +1,4 @@
-// Last edited: 2026-12-11  (Photo History, Replaced in Hindi / Marathi; 2026-12-02)
+// Last edited: 2026-12-12  (step-by-step Daily Progress and camera words in Hindi / Marathi; 2026-12-11: Photo History, Replaced in Hindi / Marathi; 2026-12-02)
 // 2026-11-28: English / Hindi labels of the app (choice kept on the phone)
 // 2026-11-30: + Marathi
 import { useSyncExternalStore } from "react";
@@ -103,6 +103,34 @@ const HI = {
 	"Pending Approval": "मंज़ूरी बाकी", "Material Request": "मटेरियल रिक्वेस्ट", "Punch Point": "पंच पॉइंट", "Deployment Plan": "डिप्लॉयमेंट प्लान",
 	"This site opens after the assignment is approved. Accept it in My Work.": "असाइनमेंट मंज़ूर होने के बाद यह साइट खुलेगी। My Work में स्वीकार करें।", // 2026-12-02
 	"Sun": "रवि", "Mon": "सोम", "Tue": "मंगल", "Wed": "बुध", "Thu": "गुरु", "Fri": "शुक्र", "Sat": "शनि",
+	// 2026-12-12: step-by-step Daily Progress, camera
+	"Start photo": "शुरू की फोटो",
+	"Work done": "किया गया काम",
+	"End photo": "आखिरी फोटो",
+	"Check & Save": "जाँचें और सेव करें",
+	"Check and Save": "जाँचें और सेव करें",
+	"Take a photo where today's work STARTS": "जहाँ से आज का काम शुरू हुआ, वहाँ की फोटो लें",
+	"Take a photo where today's work ENDS": "जहाँ आज का काम खत्म हुआ, वहाँ की फोटो लें",
+	"How much work was done today?": "आज कितना काम हुआ?",
+	"Leave 0 if not done": "नहीं हुआ तो 0 रहने दें",
+	"metre": "मीटर",
+	"More details (optional)": "और जानकारी (ज़रूरी नहीं)",
+	"More photos (optional)": "और फोटो (ज़रूरी नहीं)",
+	"Photo taken": "फोटो ले ली",
+	"Tap to take again": "दोबारा लेने के लिए दबाएँ",
+	"Taken": "ले ली",
+	"Missing": "नहीं ली",
+	"Next": "आगे",
+	"Take the photo first": "पहले फोटो लें",
+	"Step": "स्टेप",
+	"Trenching & Ducting": "ट्रेंचिंग और डक्टिंग",
+	"IBD": "IBD",
+	"Correct it and Save: it goes back to the PM for approval.": "ठीक करके सेव करें: यह फिर PM के पास मंज़ूरी के लिए जाएगा।",
+	"Finding your location… please wait": "आपकी लोकेशन ढूँढ रहे हैं… रुकिए",
+	"Starting camera… please wait": "कैमरा चालू हो रहा है… रुकिए",
+	"Ready: press the red button": "तैयार: लाल बटन दबाएँ",
+	// 2026-12-12: simple step screens (survey, forms, sections)
+	"Status": "स्थिति", "Permissions": "परमिशन", "Is the survey done?": "क्या सर्वे हो गया?", "Not done yet": "अभी नहीं हुआ", "Yes, survey done": "हाँ, सर्वे हो गया", "Stand at the point and press the button: the phone fills the location": "पॉइंट पर खड़े होकर बटन दबाएँ: फोन लोकेशन भर देगा", "Where does the route start and end?": "रूट कहाँ से शुरू और कहाँ खत्म होता है?", "START point (Tapping)": "शुरुआत पॉइंट (टैपिंग)", "END point (Tower)": "अंतिम पॉइंट (टावर)", "Finding location…": "लोकेशन ढूँढ रहे हैं…", "Take location again": "फिर से लोकेशन लें", "I am here – take location": "मैं यहाँ हूँ – लोकेशन लें", "No location yet": "अभी लोकेशन नहीं", "Hide": "छुपाएँ", "Type it by hand": "हाथ से लिखें", "The route is longer than the PO. Extra length needed?": "रूट PO से लंबा है। ज़्यादा लंबाई चाहिए?", "Yes, extra length needed": "हाँ, ज़्यादा लंबाई चाहिए", "No, not needed": "नहीं, ज़रूरत नहीं", "Recommended Length": "सुझाई गई लंबाई", "Tap every office whose permission is needed. Tap again to remove.": "जिस-जिस ऑफिस की परमिशन चाहिए उसे दबाएँ। हटाने के लिए फिर दबाएँ।", "Which permissions (ROW) are needed?": "कौन सी परमिशन (ROW) चाहिए?", "Take photos along the route. Location and time are added by themselves.": "रूट पर फोटो लें। लोकेशन और समय अपने आप जुड़ जाते हैं।", "Take survey photos": "सर्वे फोटो लें", "No photos yet": "अभी कोई फोटो नहीं", "Is the SLD ready?": "क्या SLD तैयार है?", "Yes, SLD ready": "हाँ, SLD तैयार", "Not yet": "अभी नहीं", "Not received": "नहीं मिला", "None": "कोई नहीं", "Part": "आंशिक", "Boxes with * must be filled": "* वाले बॉक्स भरना ज़रूरी है", "Fill the * boxes first": "पहले * वाले बॉक्स भरें", "Photos can be added after you Save": "सेव करने के बाद फोटो जोड़ सकते हैं",
 };
 
 // 2026-11-30: Marathi
@@ -202,6 +230,34 @@ const MR = {
 	"Pending Approval": "मंजुरी बाकी", "Material Request": "मटेरियल रिक्वेस्ट", "Punch Point": "पंच पॉइंट", "Deployment Plan": "डिप्लॉयमेंट प्लॅन",
 	"This site opens after the assignment is approved. Accept it in My Work.": "असाइनमेंट मंजूर झाल्यावर ही साइट उघडेल. My Work मध्ये स्वीकारा.", // 2026-12-02
 	"Sun": "रवि", "Mon": "सोम", "Tue": "मंगळ", "Wed": "बुध", "Thu": "गुरु", "Fri": "शुक्र", "Sat": "शनि",
+	// 2026-12-12: step-by-step Daily Progress, camera
+	"Start photo": "सुरुवातीचा फोटो",
+	"Work done": "झालेले काम",
+	"End photo": "शेवटचा फोटो",
+	"Check & Save": "तपासा आणि सेव्ह करा",
+	"Check and Save": "तपासा आणि सेव्ह करा",
+	"Take a photo where today's work STARTS": "आजचे काम जिथे सुरू झाले तिथला फोटो घ्या",
+	"Take a photo where today's work ENDS": "आजचे काम जिथे संपले तिथला फोटो घ्या",
+	"How much work was done today?": "आज किती काम झाले?",
+	"Leave 0 if not done": "झाले नसेल तर 0 ठेवा",
+	"metre": "मीटर",
+	"More details (optional)": "अधिक माहिती (गरजेचे नाही)",
+	"More photos (optional)": "अधिक फोटो (गरजेचे नाही)",
+	"Photo taken": "फोटो घेतला",
+	"Tap to take again": "पुन्हा घेण्यासाठी दाबा",
+	"Taken": "घेतला",
+	"Missing": "घेतला नाही",
+	"Next": "पुढे",
+	"Take the photo first": "आधी फोटो घ्या",
+	"Step": "टप्पा",
+	"Trenching & Ducting": "ट्रेंचिंग आणि डक्टिंग",
+	"IBD": "IBD",
+	"Correct it and Save: it goes back to the PM for approval.": "दुरुस्त करून सेव्ह करा: हे पुन्हा PM कडे मंजुरीसाठी जाईल.",
+	"Finding your location… please wait": "तुमचे लोकेशन शोधत आहोत… थांबा",
+	"Starting camera… please wait": "कॅमेरा सुरू होत आहे… थांबा",
+	"Ready: press the red button": "तयार: लाल बटण दाबा",
+	// 2026-12-12: simple step screens (survey, forms, sections)
+	"Status": "स्थिती", "Permissions": "परवानग्या", "Is the survey done?": "सर्वे झाला का?", "Not done yet": "अजून झाला नाही", "Yes, survey done": "हो, सर्वे झाला", "Stand at the point and press the button: the phone fills the location": "पॉइंटवर उभे राहून बटण दाबा: फोन लोकेशन भरेल", "Where does the route start and end?": "मार्ग कुठून सुरू आणि कुठे संपतो?", "START point (Tapping)": "सुरुवात पॉइंट (टॅपिंग)", "END point (Tower)": "शेवटचा पॉइंट (टॉवर)", "Finding location…": "लोकेशन शोधत आहे…", "Take location again": "पुन्हा लोकेशन घ्या", "I am here – take location": "मी इथे आहे – लोकेशन घ्या", "No location yet": "अजून लोकेशन नाही", "Hide": "लपवा", "Type it by hand": "हाताने लिहा", "The route is longer than the PO. Extra length needed?": "मार्ग PO पेक्षा लांब आहे. जास्त लांबी हवी का?", "Yes, extra length needed": "हो, जास्त लांबी हवी", "No, not needed": "नाही, गरज नाही", "Recommended Length": "सुचवलेली लांबी", "Tap every office whose permission is needed. Tap again to remove.": "ज्या ज्या ऑफिसची परवानगी हवी ते दाबा. काढण्यासाठी पुन्हा दाबा.", "Which permissions (ROW) are needed?": "कोणत्या परवानग्या (ROW) हव्या?", "Take photos along the route. Location and time are added by themselves.": "मार्गावर फोटो घ्या. लोकेशन आणि वेळ आपोआप जोडले जातात.", "Take survey photos": "सर्वे फोटो घ्या", "No photos yet": "अजून फोटो नाहीत", "Is the SLD ready?": "SLD तयार आहे का?", "Yes, SLD ready": "हो, SLD तयार", "Not yet": "अजून नाही", "Not received": "मिळाले नाही", "None": "काहीच नाही", "Part": "अंशतः", "Boxes with * must be filled": "* असलेले बॉक्स भरणे आवश्यक", "Fill the * boxes first": "आधी * असलेले बॉक्स भरा", "Photos can be added after you Save": "सेव्ह केल्यानंतर फोटो जोडता येतील",
 };
 
 // 2026-11-30: the languages, in the order the language button goes through them

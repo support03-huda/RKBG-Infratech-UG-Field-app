@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-12  (shared simple-entry parts: Steps, StepFooter, Stepper, BigPhoto, CheckRow, BigChoice, Ask)
 // 2026-12-01: new theme (redesign image) - dark navy hero cards, indigo buttons, white cards on light grey, Inter font,
 // soft coloured status pills. Old colour names (teal / orange) are kept so every screen follows the new colours.
 // 2026-11-28: shared UI of the UG Field app - simple stack navigation, header, cards, badges, buttons, styles
@@ -389,9 +389,9 @@ export const s = StyleSheet.create({
 	badge: { fontSize: 11.5, fontFamily: F.semi, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, overflow: "hidden" },
 	bar: { height: 8, borderRadius: 4, overflow: "hidden", marginVertical: 6 },
 	row: { flexDirection: "row", justifyContent: "space-between", gap: 10, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: C.line },
-	btn: { borderRadius: 12, paddingHorizontal: 18, minHeight: 50, alignItems: "center", justifyContent: "center", borderWidth: 1.5, flexDirection: "row" },
+	btn: { borderRadius: 12, paddingHorizontal: 18, minHeight: 54, /* 2026-12-12: easier to press */ alignItems: "center", justifyContent: "center", borderWidth: 1.5, flexDirection: "row" },
 	btnSmall: { minHeight: 36, paddingHorizontal: 14, borderRadius: 10 },
-	btnText: { color: "#fff", fontSize: 15, fontFamily: F.semi },
+	btnText: { color: "#fff", fontSize: 16, fontFamily: F.semi },
 	btns: { flexDirection: "row", gap: 10, marginTop: 12 },
 	input: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, fontFamily: F.medium, color: C.text, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.line },
 	modalBack: { flex: 1, backgroundColor: "rgba(23,26,53,0.55)", justifyContent: "center", padding: 24 },
@@ -400,4 +400,145 @@ export const s = StyleSheet.create({
 	sectionTitle: { fontSize: 17, fontFamily: F.bold, color: C.text },
 	sectionAction: { fontSize: 13, fontFamily: F.medium, color: C.orange },
 	h2: { fontSize: 13, fontFamily: F.semi, letterSpacing: 0.4, marginTop: 14, marginBottom: 8 },
+	// 2026-12-12: simple data entry (Steps / StepFooter / Stepper / BigPhoto / CheckRow / BigChoice)
+	stepsRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 4, marginBottom: 6 },
+	stepItem: { flex: 1, alignItems: "center", gap: 4 },
+	stepDot: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: C.line },
+	footer: { flexDirection: "row", gap: 10, padding: 12, paddingBottom: 16, backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line },
+	footBtn: { flex: 1, minHeight: 58 },
+	stepperHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
+	stepper: { flexDirection: "row", alignItems: "center", gap: 10 },
+	stepBtn: { width: 58, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: C.bg,
+		borderWidth: 1, borderColor: C.line },
+	bigInput: { flex: 1, height: 58, borderRadius: 16, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.card, textAlign: "center",
+		fontSize: 24, fontFamily: F.bold, color: C.text },
+	bigPhoto: { borderRadius: 20, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: C.line, gap: 6 },
+	bigPhotoEmpty: { backgroundColor: C.orange2, borderWidth: 1.5, borderColor: C.orange, borderStyle: "dashed" },
+	bigPhotoDone: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 6, padding: 10,
+		backgroundColor: "rgba(23,26,53,0.85)" },
+	checkRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line },
+	bigChoice: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1.5,
+		borderColor: C.line, backgroundColor: C.card },
 });
+
+// ---- 2026-12-12: user's ask - simple data entry for every worker, shared by all forms (same colours / fonts):
+// step dots, Back / Next bar, big number box with - / +, big photo box, Check & Save rows.
+export function Steps({ labels, at, onGo, canNext }) {
+	return (
+		<View>
+			<View style={s.stepsRow}>
+				{labels.map((label, i) => (
+					<Pressable key={label + i} onPress={() => (i <= at || (i === at + 1 && canNext)) && onGo(i)} style={s.stepItem} hitSlop={6}>
+						<View style={[s.stepDot, i < at && { backgroundColor: C.green }, i === at && { backgroundColor: C.orange }]}>
+							{i < at ? <Icon name="checkmark" size={16} color="#fff" /> : <T bold light={i === at} color={i === at ? undefined : C.muted}>{i + 1}</T>}
+						</View>
+						<T small bold={i === at} color={i === at ? C.text : C.muted} numberOfLines={1}>{label}</T>
+					</Pressable>
+				))}
+			</View>
+			<T muted style={{ textAlign: "center", marginBottom: 10 }}>{t("Step")} {at + 1} / {labels.length}</T>
+		</View>
+	);
+}
+
+export function StepFooter({ at, last, canNext, blocked, onGo, onSave, saving, saveTitle }) {
+	return (
+		<View style={s.footer}>
+			{at > 0 ? <Btn ghost icon="arrow-back" title={t("Back")} onPress={() => onGo(at - 1)} style={s.footBtn} /> : null}
+			{at < last ? (
+				<Btn icon="arrow-forward" title={canNext ? t("Next") : blocked || t("Next")} disabled={!canNext}
+					onPress={() => onGo(at + 1)} style={[s.footBtn, { flex: 2 }]} />
+			) : onSave ? (
+				<Btn icon="cloud-upload-outline" title={saveTitle || t("Save")} disabled={saving} onPress={onSave} style={[s.footBtn, { flex: 2 }]} />
+			) : null}
+		</View>
+	);
+}
+
+// a big number box with - / + (step = how much one press adds)
+export function Stepper({ label, icon, unit, value, onChange, step = 1, keyboardType = "decimal-pad", editable = true }) {
+	const bump = (dir) => {
+		const next = Math.max(0, (Number(value) || 0) + dir * step);
+		onChange(next ? String(next) : "");
+	};
+	return (
+		<View style={{ marginBottom: 16 }}>
+			<View style={s.stepperHead}>
+				{icon ? <Icon name={icon} size={22} color={C.orange} /> : null}
+				<T bold style={{ fontSize: 16, flex: 1 }}>{label}</T>
+				{unit ? <T muted>{unit}</T> : null}
+			</View>
+			<View style={s.stepper}>
+				{editable ? <Pressable style={s.stepBtn} onPress={() => bump(-1)} hitSlop={6}><Icon name="remove" size={28} color={C.text} /></Pressable> : null}
+				<TextInput value={value == null ? "" : String(value)} onChangeText={onChange} keyboardType={keyboardType} placeholder="0"
+					placeholderTextColor={C.grey} style={[s.bigInput, !editable && { opacity: 0.6 }]} selectTextOnFocus editable={editable} />
+				{editable ? <Pressable style={s.stepBtn} onPress={() => bump(1)} hitSlop={6}><Icon name="add" size={28} color={C.text} /></Pressable> : null}
+			</View>
+		</View>
+	);
+}
+
+// one big photo box: empty = "Take Photo", taken = the picture with a green tick
+export function BigPhoto({ uri, onPress, done, disabled, height = 230 }) {
+	return (
+		<Pressable onPress={disabled ? undefined : onPress} style={[s.bigPhoto, { height }, !done && s.bigPhotoEmpty]}>
+			{uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} /> : null}
+			{done ? (
+				<View style={s.bigPhotoDone}>
+					<Icon name="checkmark-circle" size={22} color="#fff" />
+					<T bold light style={{ fontSize: 16 }}>{t("Photo taken")}</T>
+					{!disabled ? <T light style={{ opacity: 0.85 }}>· {t("Tap to take again")}</T> : null}
+				</View>
+			) : (
+				<>
+					<Icon name="camera" size={54} color={C.orange} />
+					<T bold color={C.orange} style={{ fontSize: 20 }}>{t("Take Photo")}</T>
+				</>
+			)}
+		</Pressable>
+	);
+}
+
+// one line of a Check & Save screen: green tick / red cross, what, value, Change
+export function CheckRow({ icon, label, value, ok = true, onEdit }) {
+	return (
+		<View style={s.checkRow}>
+			<Icon name={ok ? "checkmark-circle" : "close-circle"} size={24} color={ok ? C.green : C.red} />
+			{icon ? <Icon name={icon} size={18} color={C.muted} /> : null}
+			<View style={{ flex: 1 }}>
+				<T muted small>{label}</T>
+				<T bold style={{ fontSize: 16 }}>{value == null || value === "" ? "-" : value}</T>
+			</View>
+			{onEdit ? <Pressable onPress={onEdit} hitSlop={8}><T bold color={C.orange}>{t("Change")}</T></Pressable> : null}
+		</View>
+	);
+}
+
+// big choice buttons (one per line) - for Yes / No, Pending / Done ...
+export function BigChoice({ options, value, onChange, disabled }) {
+	return (
+		<View style={{ gap: 10, marginBottom: 14 }}>
+			{options.map(([key, label, icon]) => {
+				const on = value === key;
+				return (
+					<Pressable key={key} onPress={disabled ? undefined : () => onChange(key)}
+						style={[s.bigChoice, on && { borderColor: C.orange, backgroundColor: C.orange2 }, disabled && { opacity: 0.55 }]}>
+						<Icon name={on ? "radio-button-on" : "radio-button-off"} size={24} color={on ? C.orange : C.grey} />
+						{icon ? <Icon name={icon} size={22} color={on ? C.orange : C.muted} /> : null}
+						<T bold={on} style={{ fontSize: 17, flex: 1 }}>{label}</T>
+					</Pressable>
+				);
+			})}
+		</View>
+	);
+}
+
+// the question at the top of a step
+export function Ask({ children, hint }) {
+	return (
+		<View style={{ marginBottom: 12 }}>
+			<T bold style={{ fontSize: 19, lineHeight: 26 }}>{children}</T>
+			{hint ? <T muted style={{ marginTop: 4 }}>{hint}</T> : null}
+		</View>
+	);
+}
